@@ -2442,7 +2442,7 @@ private fun AlbumPlaceholder(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     modifier = Modifier.size(86.dp),
-                    painter = painterResource(R.drawable.pixelplayer_base_monochrome),
+                    painter = painterResource(R.mipmap.ic_launcher_monochrome),
                     contentDescription = null,
                     tint = onColor
                 )

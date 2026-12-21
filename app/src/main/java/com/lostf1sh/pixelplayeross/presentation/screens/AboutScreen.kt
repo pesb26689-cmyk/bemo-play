@@ -123,11 +123,19 @@ private data class Contributor(
     val contributions: Int? = null,
 )
 
+private val AppDeveloper = Contributor(
+    id = "belal",
+    displayName = "Belal Mohamed",
+    role = "Developer",
+    detail = "Builds and maintains Bemo Play.",
+    iconRes = R.drawable.round_developer_board_24,
+)
+
 private val CoreMaintainer = Contributor(
     id = "lostf1sh",
     displayName = "@lostf1sh",
-    role = "FOSS Maintainer",
-    detail = "Maintains PixelPlayerOSS. GitHub and Telegram: @lostf1sh.",
+    role = "Original project maintainer",
+    detail = "Maintains the upstream PixelPlayerOSS this app is based on.",
     avatarUrl = "https://github.com/lostf1sh.png",
     iconRes = R.drawable.round_developer_board_24,
     githubUrl = "https://github.com/lostf1sh",
@@ -137,7 +145,7 @@ private val CoreMaintainer = Contributor(
 private val NonFossMaintainer = Contributor(
     id = "theovilardo",
     displayName = "@theovilardo",
-    role = "Author / Non-FOSS Maintainer",
+    role = "Original app author",
     detail = "Author and maintainer of the original Google Play / non-FOSS PixelPlayer release.",
     badge = "Original app",
     avatarUrl = "https://github.com/theovilardo.png",
@@ -146,13 +154,13 @@ private val NonFossMaintainer = Contributor(
 )
 
 private val AboutMaintainers = listOf(
+    AppDeveloper,
     CoreMaintainer,
     NonFossMaintainer,
 )
 
-private const val SourceRepoUrl = "https://github.com/lostf1sh/PixelPlayerOSS"
-private const val FDroidUrl = "https://f-droid.org/packages/com.lostf1sh.pixelplayeross/"
-private const val SponsorUrl = "https://github.com/sponsors/lostf1sh"
+private const val SourceRepoUrl = "https://github.com/pesb26689-cmyk/bemo-play"
+private const val SponsorUrl = "https://github.com/pesb26689-cmyk/bemo-play/issues"
 
 private data class ProjectLink(
     val id: String,
@@ -185,13 +193,6 @@ fun AboutScreen(
             subtitle = stringResource(R.string.about_link_source_subtitle),
             icon = painterResource(R.drawable.github),
             onClick = { openUrl(context, SourceRepoUrl) },
-        ),
-        ProjectLink(
-            id = "fdroid",
-            title = stringResource(R.string.about_link_fdroid_title),
-            subtitle = stringResource(R.string.about_link_fdroid_subtitle),
-            icon = painterResource(R.drawable.fdroid),
-            onClick = { openUrl(context, FDroidUrl) },
         ),
         ProjectLink(
             id = "licenses",
@@ -424,7 +425,7 @@ private fun AboutHeroCard(
                         color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.pixelplayer_base_monochrome),
+                            painter = painterResource(R.mipmap.ic_launcher_monochrome),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(10.dp).size(28.dp),

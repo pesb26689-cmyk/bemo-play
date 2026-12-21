@@ -742,7 +742,7 @@ class MusicService : MediaSessionService() {
             .build()
 
         val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
-            it.setSmallIcon(R.drawable.monochrome_player)
+            it.setSmallIcon(R.drawable.ic_notification)
         }
         setMediaNotificationProvider(localOnlyProvider)
         if (temporaryForegroundStartedInOnCreate) {
@@ -786,7 +786,7 @@ class MusicService : MediaSessionService() {
             this,
             PixelPlayerApplication.NOTIFICATION_CHANNEL_ID
         )
-            .setSmallIcon(R.drawable.monochrome_player)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(getOpenAppPendingIntent())

@@ -38,7 +38,7 @@ class MusicBrainzApiService @Inject constructor(
                     .header(
                         "User-Agent",
                         "PixelPlayerOSS/${BuildConfig.VERSION_NAME} " +
-                            "(https://github.com/PixelPlayerHQ/PixelPlayerOSS)"
+                            "(https://github.com/pesb26689-cmyk/bemo-play)"
                     )
                     .header("Accept", "application/json")
                     .build()

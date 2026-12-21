@@ -32,7 +32,7 @@ internal object CloudDownloadNotifications {
             )
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.monochrome_player)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(result))
             .setContentText(trackTitle.ifBlank { context.getString(R.string.cloud_downloads_unknown_track) })
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

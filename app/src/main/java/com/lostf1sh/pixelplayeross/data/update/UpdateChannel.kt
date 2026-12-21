@@ -62,7 +62,11 @@ data class AppRelease(
 /** Whether [release] is newer than the running build, assuming both are on the same channel. */
 internal fun AppRelease.isNewerThan(installedVersionName: String, installedVersionCode: Long): Boolean =
     when (channel) {
-        UpdateChannel.STABLE -> (versionCode ?: 0L) > installedVersionCode
+        UpdateChannel.STABLE -> {
+            val candidate = ReleaseVersion.parse(versionName)
+            val installed = ReleaseVersion.parse(installedVersionName)
+            candidate != null && installed != null && candidate > installed
+        }
         UpdateChannel.ALPHA -> {
             val candidate = AlphaVersion.parse(versionName) ?: return false
             // PR and other CI builds share the alpha signing key but have no alpha number;
@@ -71,3 +75,29 @@ internal fun AppRelease.isNewerThan(installedVersionName: String, installedVersi
             candidate > installed
         }
     }
+
+
+/** `1.0.0` or `v1.0.0` as published on a stable GitHub release. */
+data class ReleaseVersion(
+    val major: Int,
+    val minor: Int,
+    val patch: Int,
+) : Comparable<ReleaseVersion> {
+
+    override fun compareTo(other: ReleaseVersion): Int = compareValuesBy(
+        this, other, ReleaseVersion::major, ReleaseVersion::minor, ReleaseVersion::patch
+    )
+
+    companion object {
+        private val PATTERN = Regex("""^v?(\d+)\.(\d+)\.(\d+)$""")
+
+        fun parse(value: String): ReleaseVersion? {
+            val groups = PATTERN.matchEntire(value.trim())?.groupValues ?: return null
+            return ReleaseVersion(
+                major = groups[1].toIntOrNull() ?: return null,
+                minor = groups[2].toIntOrNull() ?: return null,
+                patch = groups[3].toIntOrNull() ?: return null,
+            )
+        }
+    }
+}

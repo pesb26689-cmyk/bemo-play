@@ -30,7 +30,7 @@ class AppReleaseSource @Inject constructor(
     /** Newest release of [channel], or null when the channel has nothing installable for this device. */
     suspend fun latest(channel: UpdateChannel): AppRelease? = withContext(Dispatchers.IO) {
         when (channel) {
-            UpdateChannel.STABLE -> parseFdroidPackage(getJson("$FDROID_API/$PUBLISHED_PACKAGE"), PUBLISHED_PACKAGE)
+            UpdateChannel.STABLE -> parseLatestStable(JSONArray(getBody(GITHUB_RELEASES_API)), supportedAbis = Build.SUPPORTED_ABIS.toList())
             UpdateChannel.ALPHA -> parseLatestAlpha(
                 JSONArray(getBody(GITHUB_RELEASES_API)),
                 supportedAbis = Build.SUPPORTED_ABIS.toList()
@@ -49,14 +49,14 @@ class AppReleaseSource @Inject constructor(
     }
 
     companion object {
-        private const val PROJECT_URL = "https://github.com/PixelPlayerHQ/PixelPlayerOSS"
+        private const val PROJECT_URL = "https://github.com/pesb26689-cmyk/bemo-play"
 
         /** Release applicationId; debug builds add a suffix but should still see real releases. */
-        internal const val PUBLISHED_PACKAGE = "com.lostf1sh.pixelplayeross"
+        internal const val PUBLISHED_PACKAGE = "com.bemoplay.app"
         private const val FDROID_API = "https://f-droid.org/api/v1/packages"
         private const val FDROID_REPO = "https://f-droid.org/repo"
         private const val GITHUB_RELEASES_API =
-            "https://api.github.com/repos/PixelPlayerHQ/PixelPlayerOSS/releases?per_page=30"
+            "https://api.github.com/repos/pesb26689-cmyk/bemo-play/releases?per_page=30"
 
         fun fdroidPageUrl(packageName: String) = "https://f-droid.org/packages/$packageName/"
 
@@ -94,6 +94,31 @@ class AppReleaseSource @Inject constructor(
                     val asset = pickAsset(release.optJSONArray("assets"), supportedAbis) ?: return@mapNotNull null
                     version to AppRelease(
                         channel = UpdateChannel.ALPHA,
+                        versionName = tag.removePrefix("v"),
+                        versionCode = null,
+                        apkUrl = asset.optString("browser_download_url"),
+                        apkSizeBytes = asset.optLong("size", -1L).takeIf { it > 0 },
+                        pageUrl = release.optString("html_url").ifBlank { "$PROJECT_URL/releases/tag/$tag" },
+                    )
+                }
+                .maxByOrNull { (version, _) -> version }
+                ?.second
+        }
+
+        /**
+         * Newest stable (non-prerelease) GitHub release with an APK for one of [supportedAbis].
+         * Release assets are named `BemoPlay-<version>-<abi>.apk`.
+         */
+        internal fun parseLatestStable(releases: JSONArray, supportedAbis: List<String>): AppRelease? {
+            return (0 until releases.length())
+                .mapNotNull { releases.optJSONObject(it) }
+                .filter { !it.optBoolean("prerelease") && !it.optBoolean("draft") }
+                .mapNotNull { release ->
+                    val tag = release.optString("tag_name")
+                    val version = ReleaseVersion.parse(tag) ?: return@mapNotNull null
+                    val asset = pickAsset(release.optJSONArray("assets"), supportedAbis) ?: return@mapNotNull null
+                    version to AppRelease(
+                        channel = UpdateChannel.STABLE,
                         versionName = tag.removePrefix("v"),
                         versionCode = null,
                         apkUrl = asset.optString("browser_download_url"),
