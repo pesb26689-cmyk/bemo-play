@@ -125,7 +125,33 @@ def stop_recording(proc):
     ep.log('pull recording: %s' % out.strip()[-120:])
     size = os.path.getsize(VIDEO) if os.path.exists(VIDEO) else 0
     ep.log('recording is %d bytes at %s' % (size, VIDEO))
+    for name in sorted(os.listdir(ep.SHOTS)):
+        if name.startswith('p0') and name.endswith('.png'):
+            subprocess.run(['cp', os.path.join(ep.SHOTS, name), os.path.join(PROMO, name)])
+    check_capture()
     return size
+
+
+def check_capture():
+    """A headless emulator can hand screenrecord a frozen surface; say so in the log if it did."""
+    if not os.path.exists(VIDEO):
+        ep.log('CAPTURE: no file')
+        return
+    probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                            '-of', 'default=noprint_wrappers=1:nokey=1', VIDEO],
+                           capture_output=True, text=True)
+    ep.log('CAPTURE duration: %s' % probe.stdout.strip())
+    hashes = []
+    for at in ('2', '20', '40'):
+        out = '/tmp/promo/frame-%s.png' % at
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', at, '-i', VIDEO,
+                        '-frames:v', '1', out], capture_output=True, text=True)
+        if os.path.exists(out):
+            with open(out, 'rb') as fh:
+                hashes.append('%s:%d' % (at, hash(fh.read()) & 0xffffffff))
+    ep.log('CAPTURE frame fingerprints: %s' % ' '.join(hashes))
+    if len(set(h.split(':')[1] for h in hashes)) <= 1:
+        ep.log('CAPTURE WARNING: frames are identical, the capture is likely frozen')
 
 
 def pause(seconds, why):
@@ -171,25 +197,25 @@ def prepare_app_state():
 def record_sequence():
     """The shot list, in one take. Every pause is deliberate so the result does not flicker."""
     ep.ensure_home()
-    pause(4, 'home, library already loaded')
+    pause(3, 'home, library already loaded')
     ep.shot('p01-home')
 
-    ep.tap_bottom('library', wait=4)
-    pause(2, 'library tab settled')
+    ep.tap_bottom('library', wait=3)
+    pause(1.5, 'library tab settled')
     ep.shot('p02-library')
 
     # Sorting: the sheet lists the ways the library can be organised.
     if ep.tap('sort', wait=3, optional=True):
-        pause(4, 'sort sheet open')
+        pause(3, 'sort sheet open')
         ep.shot('p02a-sort-sheet')
         ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         time.sleep(2)
 
     # Search: a query typed slowly, then the result.
     if ep.tap('search', wait=4, optional=True):
-        pause(2, 'search field focused')
+        pause(1.5, 'search field focused')
         ep.adb('shell', 'input', 'text', 'fatiha')
-        pause(4, 'query typed')
+        pause(3, 'query typed')
         ep.shot('p02b-search-results')
         ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         time.sleep(2)
@@ -197,8 +223,8 @@ def record_sequence():
         time.sleep(2)
         ep.tap_bottom('library', wait=3)
 
-    slow_tap('artists', wait=4, why='artists tab')
-    pause(3, 'artist list settled')
+    slow_tap('artists', wait=3, why='artists tab')
+    pause(2, 'artist list settled')
     ep.shot('p03-artists')
 
     root = ep.ui()
@@ -216,11 +242,11 @@ def record_sequence():
     if target is not None:
         ep.tap_node(target, wait=5)
         ep.log('opened artist %r' % target['text'])
-    pause(4, 'artist page settled')
+    pause(3, 'artist page settled')
     ep.shot('p04-artist')
 
     ep.swipe_up(1)
-    pause(3, 'artist page scrolled once, slowly')
+    pause(2, 'artist page scrolled once, slowly')
     ep.shot('p05-artist-scrolled')
 
     rows = ep.wait_for_songs(timeout=20)
@@ -229,36 +255,36 @@ def record_sequence():
         ep.log('played %r' % (rows[0]['text'] or rows[0]['desc']))
     else:
         ep.log('WARN: no song row to play')
-    pause(4, 'playback started')
+    pause(2, 'playback started')
     mini = ep.find('bemotesttrack') or ep.find('fatiha') or ep.find('الفاتحة')
     if mini is not None:
         ep.tap_node(mini, wait=5)
         ep.log('opened the full player')
-    pause(3, 'player settled')
+    pause(2, 'player settled')
     if ep.tap('lyrics', wait=4, optional=True):
-        pause(7, 'lyrics visible while the track plays')
+        pause(5, 'lyrics visible while the track plays')
     ep.shot('p06-playing')
     ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(2)
 
     ep.ensure_home()
-    pause(2, 'home with the mini player')
+    pause(1.5, 'home with the mini player')
     ep.tap('settings', wait=5, optional=True)
-    pause(3, 'settings opened')
+    pause(2, 'settings opened')
     ep.shot('p07-settings')
 
     if not slow_tap('appearance', wait=5, why='appearance category', optional=True):
         ep.log('WARN: appearance not reachable, staying on settings')
-    pause(3, 'appearance settled')
+    pause(2, 'appearance settled')
     ep.shot('p08-appearance')
 
     slow_tap('app theme', wait=4, why='app theme row', optional=True)
-    pause(3, 'theme options settled')
+    pause(2, 'theme options settled')
     ep.shot('p09-theme-options')
 
     if not slow_tap('light theme', wait=5, why='switch to light theme', optional=True):
         slow_tap('dark theme', wait=5, why='switch to dark theme', optional=True)
-    pause(6, 'new theme visible')
+    pause(4, 'new theme visible')
     ep.shot('p10-theme-switched')
 
 

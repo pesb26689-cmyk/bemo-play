@@ -80,7 +80,9 @@ jobs:
           profile: pixel_6
           # Animations stay on: the recording is meant to look like the real app.
           disable-animations: false
-          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
+          # Guest-side software GL: screenrecord on the host-side indirect renderer handed back a
+          # frozen splash surface instead of the app's own frames.
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader
           script: bash .github/scripts/promo-capture.sh
 
       - name: Upload the recording
