@@ -133,38 +133,14 @@ private data class Contributor(
 
 private val AppDeveloper = Contributor(
     id = "belal",
-    displayName = "Belal Mohamed",
+    displayName = "بلال محمد",
     role = "Developer",
     detail = "Builds and maintains Bemo Play.",
     iconRes = R.drawable.round_developer_board_24,
 )
 
-private val CoreMaintainer = Contributor(
-    id = "lostf1sh",
-    displayName = "@lostf1sh",
-    role = "Original project maintainer",
-    detail = "Maintains the upstream PixelPlayerOSS this app is based on.",
-    avatarUrl = "https://github.com/lostf1sh.png",
-    iconRes = R.drawable.round_developer_board_24,
-    githubUrl = "https://github.com/lostf1sh",
-    telegramUrl = "https://t.me/lostf1sh",
-)
-
-private val NonFossMaintainer = Contributor(
-    id = "theovilardo",
-    displayName = "@theovilardo",
-    role = "Original app author",
-    detail = "Author and maintainer of the original Google Play / non-FOSS PixelPlayer release.",
-    badge = "Original app",
-    avatarUrl = "https://github.com/theovilardo.png",
-    iconRes = R.drawable.round_developer_board_24,
-    githubUrl = "https://github.com/theovilardo",
-)
-
 private val AboutMaintainers = listOf(
     AppDeveloper,
-    CoreMaintainer,
-    NonFossMaintainer,
 )
 
 private data class ProjectLink(
