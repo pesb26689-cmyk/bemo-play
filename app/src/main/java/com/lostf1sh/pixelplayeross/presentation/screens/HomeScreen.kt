@@ -30,6 +30,7 @@ import android.content.Intent
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -480,6 +481,46 @@ fun HomeScreen(
                     HomeGreetingRow()
                 }
 
+                if (!useNavigationRail) {
+                    item(
+                        key = "your_mix_header",
+                        contentType = "your_mix_header"
+                    ) {
+                        YourMixHeader(
+                            song = yourMixSubtitle,
+                            isShuffleEnabled = isShuffleEnabled,
+                            onPlayShuffled = {
+                                playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
+                            }
+                        )
+                    }
+                }
+
+                item(
+                    key = "home_filters",
+                    contentType = "home_filters"
+                ) {
+                    HomeFilterChipRow(
+                        selected = selectedHomeFilter,
+                        onSelect = { filter ->
+                            selectedHomeFilter = filter
+                            // The chips open the matching library tab, so the filter does real work
+                            // instead of only changing its own fill.
+                            val targetTab = when (filter) {
+                                HomeFilter.ALL -> LibraryTabId.SONGS
+                                HomeFilter.PLAYLISTS -> LibraryTabId.PLAYLISTS
+                                HomeFilter.ALBUMS -> LibraryTabId.ALBUMS
+                                HomeFilter.ARTISTS -> LibraryTabId.ARTISTS
+                                HomeFilter.FAVORITES -> LibraryTabId.LIKED
+                            }
+                            val tabs = playerViewModel.libraryTabsFlow.value
+                            val tabIndex = tabs.indexOf(targetTab.storageKey)
+                            if (tabIndex >= 0) playerViewModel.onLibraryTabSelected(tabIndex)
+                            navController.navigateSafely(Screen.Library.route)
+                        }
+                    )
+                }
+
                 if (yourMixSongs.isEmpty()) {
                     item(
                         key = "your_mix_placeholder",
@@ -501,7 +542,9 @@ fun HomeScreen(
                             )
                         }
                     }
-                } else if (useNavigationRail) {
+                }
+
+                if (useNavigationRail) {
                     item(
                         key = "your_mix_hero_wide",
                         contentType = "your_mix_hero_wide"
@@ -558,19 +601,7 @@ fun HomeScreen(
                             }
                         }
                     }
-                } else {
-                    item(
-                        key = "your_mix_header",
-                        contentType = "your_mix_header"
-                    ) {
-                        YourMixHeader(
-                            song = yourMixSubtitle,
-                            isShuffleEnabled = isShuffleEnabled,
-                            onPlayShuffled = {
-                                playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
-                            }
-                        )
-                    }
+                } else if (yourMixSongs.isNotEmpty()) {
                     item(
                         key = "album_art_collage",
                         contentType = "album_art_collage"
@@ -611,30 +642,6 @@ fun HomeScreen(
                     }
                 }
 
-                item(
-                    key = "home_filters",
-                    contentType = "home_filters"
-                ) {
-                    HomeFilterChipRow(
-                        selected = selectedHomeFilter,
-                        onSelect = { filter ->
-                            selectedHomeFilter = filter
-                            // The chips open the matching library tab, so the filter does real work
-                            // instead of only changing its own fill.
-                            val targetTab = when (filter) {
-                                HomeFilter.ALL -> LibraryTabId.SONGS
-                                HomeFilter.PLAYLISTS -> LibraryTabId.PLAYLISTS
-                                HomeFilter.ALBUMS -> LibraryTabId.ALBUMS
-                                HomeFilter.ARTISTS -> LibraryTabId.ARTISTS
-                                HomeFilter.FAVORITES -> LibraryTabId.LIKED
-                            }
-                            val tabs = playerViewModel.libraryTabsFlow.value
-                            val tabIndex = tabs.indexOf(targetTab.storageKey)
-                            if (tabIndex >= 0) playerViewModel.onLibraryTabSelected(tabIndex)
-                            navController.navigateSafely(Screen.Library.route)
-                        }
-                    )
-                }
 
                 // Seasonal: December to mid-January, until dismissed for that year.
                 recapHomeCard?.let { entry ->

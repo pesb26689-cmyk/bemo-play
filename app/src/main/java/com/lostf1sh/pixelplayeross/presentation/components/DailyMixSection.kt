@@ -5,6 +5,7 @@ import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.ui.theme.BemoType

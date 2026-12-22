@@ -871,41 +871,32 @@ fun LibraryScreen(
                                 modifier = Modifier.padding(start = 8.dp),
                                 text = stringResource(R.string.presentation_batch_d_library_title),
                                 fontFamily = RoundedSans,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 40.sp,
-                                letterSpacing = 1.sp
+                                fontWeight = FontWeight.SemiBold,
+                                color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextPrimary,
+                                fontSize = 30.sp,
+                                letterSpacing = 0.sp
                             )
                         }
                     },
                     actions = {
-                        FilledIconButton(
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            onClick = {
-                                navController.navigateSafely(Screen.AudioBookmarks.route)
-                            }
+                        Row(
+                            modifier = Modifier.padding(end = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Bookmark,
-                                contentDescription = stringResource(R.string.audio_bookmarks_cd_open)
+                            com.lostf1sh.pixelplayeross.ui.theme.BemoPlainIconButton(
+                                icon = Icons.Rounded.Bookmark,
+                                contentDescription = stringResource(R.string.audio_bookmarks_cd_open),
+                                onClick = {
+                                    navController.navigateSafely(Screen.AudioBookmarks.route)
+                                }
                             )
-                        }
-                        FilledIconButton(
-                            modifier = Modifier.padding(end = 14.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            onClick = {
-                                navController.navigateSafely(Screen.Settings.route)
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Settings,
-                                contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd)
+                            com.lostf1sh.pixelplayeross.ui.theme.BemoPlainIconButton(
+                                icon = Icons.Rounded.Settings,
+                                contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd),
+                                onClick = {
+                                    navController.navigateSafely(Screen.Settings.route)
+                                }
                             )
                         }
                     },

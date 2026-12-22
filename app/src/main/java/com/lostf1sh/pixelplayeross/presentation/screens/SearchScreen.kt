@@ -350,7 +350,7 @@ fun SearchScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(com.lostf1sh.pixelplayeross.ui.theme.bemoBackgroundBrush())
     ) {
 
         Column(

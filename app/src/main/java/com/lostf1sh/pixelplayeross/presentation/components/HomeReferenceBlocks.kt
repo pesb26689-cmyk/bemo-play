@@ -183,8 +183,8 @@ fun HomeDiscoverCard(
             if (stackActions) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterHorizontally,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     BemoPillButton(
                         label = stringResource(R.string.home_discover_create_playlist),
