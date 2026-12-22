@@ -27,7 +27,7 @@ DEVICE_DIR = '/sdcard/Music'
 # putting a real person's name on a generated tone.
 LIBRARY = [
     # file, title, artist, album, cover, tone frequency
-    ('01-fatiha.mp3', 'سورة الفاتحة', 'نور الهدى', 'الجزء الأول', 'cover1', 392),
+    ('01-fatiha.mp3', 'سورة الفاتحة (Al-Fatiha)', 'نور الهدى', 'الجزء الأول', 'cover1', 392),
     ('02-ikhlas.mp3', 'سورة الإخلاص', 'نور الهدى', 'الجزء الأول', 'cover1', 440),
     ('03-rahman.mp3', 'سورة الرحمن', 'ضياء الرحمن', 'تلاوات مختارة', 'cover2', 494),
     ('04-mulk.mp3', 'سورة الملك', 'ضياء الرحمن', 'تلاوات مختارة', 'cover2', 523),
@@ -50,7 +50,19 @@ def make_cover(name, c0, c1):
     return path
 
 
-def make_track(path, title, artist, album, cover):
+# The words of the surah, timed so the player highlights a line while it plays.
+FATIHA_LRC = """[00:00.00]بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ
+[00:18.00]الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ
+[00:40.00]الرَّحْمَنِ الرَّحِيمِ
+[01:02.00]مَالِكِ يَوْمِ الدِّينِ
+[01:24.00]إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ
+[01:48.00]اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ
+[02:14.00]صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ
+[02:40.00]غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ
+"""
+
+
+def make_track(path, title, artist, album, cover, lyrics=None):
     r = sh('ffmpeg', '-y',
            '-f', 'lavfi', '-i', 'sine=frequency=440:duration=240',
            '-i', cover,
@@ -62,6 +74,7 @@ def make_track(path, title, artist, album, cover):
            '-metadata', 'album=%s' % album,
            '-metadata:s:v', 'title=Album cover',
            '-metadata:s:v', 'comment=Cover (front)',
+           *(['-metadata', 'lyrics=%s' % lyrics] if lyrics else []),
            path)
     if r.returncode != 0:
         raise SystemExit('ffmpeg failed for %s: %s' % (path, r.stderr.strip()[-400:]))
@@ -75,7 +88,14 @@ def prepare_library():
     ep.adb('shell', 'mkdir', '-p', DEVICE_DIR)
     for filename, title, artist, album, cover, freq in LIBRARY:
         local = '/tmp/%s' % filename
-        make_track(local, title, artist, album, covers[cover])
+        lyrics = FATIHA_LRC if filename.startswith('01-') else None
+        make_track(local, title, artist, album, covers[cover], lyrics=lyrics)
+        if lyrics:
+            lrc = '/tmp/%s.lrc' % os.path.splitext(filename)[0]
+            with open(lrc, 'w', encoding='utf-8') as fh:
+                fh.write(lyrics)
+            ep.adb('push', lrc, '%s/%s.lrc' % (DEVICE_DIR, os.path.splitext(filename)[0]))
+            ep.log('pushed lyrics sidecar for %s' % filename)
         ep.adb('push', local, '%s/%s' % (DEVICE_DIR, filename))
         ep.adb('shell', 'am', 'broadcast', '-a',
                'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
@@ -158,6 +178,25 @@ def record_sequence():
     pause(2, 'library tab settled')
     ep.shot('p02-library')
 
+    # Sorting: the sheet lists the ways the library can be organised.
+    if ep.tap('sort', wait=3, optional=True):
+        pause(4, 'sort sheet open')
+        ep.shot('p02a-sort-sheet')
+        ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+
+    # Search: a query typed slowly, then the result.
+    if ep.tap('search', wait=4, optional=True):
+        pause(2, 'search field focused')
+        ep.adb('shell', 'input', 'text', 'fatiha')
+        pause(4, 'query typed')
+        ep.shot('p02b-search-results')
+        ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+        ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+        ep.tap_bottom('library', wait=3)
+
     slow_tap('artists', wait=4, why='artists tab')
     pause(3, 'artist list settled')
     ep.shot('p03-artists')
@@ -195,7 +234,9 @@ def record_sequence():
     if mini is not None:
         ep.tap_node(mini, wait=5)
         ep.log('opened the full player')
-    pause(7, 'the player sits, full screen')
+    pause(3, 'player settled')
+    if ep.tap('lyrics', wait=4, optional=True):
+        pause(7, 'lyrics visible while the track plays')
     ep.shot('p06-playing')
     ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(2)
