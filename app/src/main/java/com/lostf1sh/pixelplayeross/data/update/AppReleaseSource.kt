@@ -103,7 +103,9 @@ class AppReleaseSource @Inject constructor(
                         channel = UpdateChannel.ALPHA,
                         versionName = tag.removePrefix("v"),
                         versionCode = null,
-                        apkUrl = STABLE_APK_URL,
+                        // Prereleases never publish the stable asset name, so the alpha channel keeps
+                        // pointing at its own per-ABI asset.
+                        apkUrl = asset.optString("browser_download_url"),
                         apkSizeBytes = asset.optLong("size", -1L).takeIf { it > 0 },
                         pageUrl = release.optString("html_url").ifBlank { "$PROJECT_URL/releases/tag/$tag" },
                         checksumSha256 = publishedHash(release.optString("body"), "sha-?256"),
