@@ -442,6 +442,25 @@ def main():
     shot('23-ar-about')
     adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
 
+    # Large-font pass: Android 14+ allows 200% font scaling and Android 16 uses non-linear
+    # scaling, which breaks any layout that fixes the height of its text.
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
+    adb('shell', 'am', 'force-stop', state['pkg'])
+    time.sleep(2)
+    adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
+    time.sleep(14)
+    back_until_home()
+    shot('30-large-home')
+    tap('library', wait=5)
+    shot('31-large-library')
+    tap('settings', wait=4)
+    shot('32-large-settings')
+    swipe_up(3)
+    if not tap('about bemo play', wait=4, optional=True):
+        tap('about', wait=4, optional=True)
+    shot('33-large-about')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
+
     log('RESULT build=%s package=%s wizard=%s library_rows=%d playback=%s advancing=%s '
         'background=%s notification=%s'
         % (state['build'], state['pkg'], step is None, len(rows), played, advanced,
