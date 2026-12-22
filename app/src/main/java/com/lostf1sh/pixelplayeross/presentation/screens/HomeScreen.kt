@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -958,7 +960,8 @@ fun YourMixHeader(
     val buttonCorners = 68.dp
     val colors = MaterialTheme.colorScheme
 
-    val titleStyle = rememberYourMixTitleStyle()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val titleStyle = rememberYourMixTitleStyle(compact = isRtl)
 
     Box(
         modifier = Modifier
@@ -967,11 +970,12 @@ fun YourMixHeader(
             .padding(16.dp)
     ) {
         Column(
-            // Reserve the shuffle button's width on the end side, which is the left in RTL, so a
-            // long Arabic title keeps a real gap from it instead of running alongside it.
+            // The shuffle button sits at the bottom end of the card, which is the left in RTL, on
+            // the same band as the second title line. Arabic glyphs run wider than Latin at the
+            // same size, so the right-to-left title uses a smaller size to keep a real gap.
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 48.dp, start = 12.dp, end = 128.dp)
+                .padding(top = 48.dp, start = 12.dp)
         ) {
             Text(
                 text = stringResource(R.string.home_your_mix_title),
@@ -1117,8 +1121,8 @@ fun SongListItemFavsWrapper(
 
 @OptIn(ExperimentalTextApi::class)
 @Composable
-private fun rememberYourMixTitleStyle(): TextStyle {
-    return remember {
+private fun rememberYourMixTitleStyle(compact: Boolean = false): TextStyle {
+    return remember(compact) {
         TextStyle(
             fontFamily = FontFamily(
                 Font(
@@ -1134,8 +1138,8 @@ private fun rememberYourMixTitleStyle(): TextStyle {
                 )
             ),
             fontWeight = FontWeight(760),
-            fontSize = 64.sp,
-            lineHeight = 62.sp
+            fontSize = if (compact) 54.sp else 64.sp,
+            lineHeight = if (compact) 52.sp else 62.sp
         )
     }.withInterfaceFont()
 }
