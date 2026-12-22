@@ -1409,8 +1409,8 @@ private class DynamicSmoothCornerShape(
 }
 
 /** The changelog sheet opened from the drawer's "What's new" row. */
-@androidx.compose.material3.ExperimentalMaterial3Api
-@Composable
+@androidx.compose.runtime.Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun WhatsNewSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         ChangelogBottomSheet()

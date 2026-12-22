@@ -259,7 +259,7 @@ fun HomeScreen(
     }
 
     ReportDrawnWhen {
-        yourMixSongs.isNotEmpty() || hasHomeLoadingMinimumElapsed || isBenchmarkMode
+        yourMixSongs.isNotEmpty() || isBenchmarkMode
     }
 
     val yourMixSubtitle = stringResource(R.string.home_your_mix_subtitle)
