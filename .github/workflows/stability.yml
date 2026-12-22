@@ -1,0 +1,73 @@
+name: Stability pass
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stability:
+    name: Long-run stability on an emulator
+    runs-on: ubuntu-latest
+    # The script plays in the background for about 45 minutes and samples memory throughout, so
+    # the job needs more room than the visual pass.
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMAN="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMAN" --licenses > /dev/null || true
+          "$SDKMAN" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
+
+      - name: Assemble release APK signed with a throwaway CI keystore
+        continue-on-error: true
+        run: |
+          keytool -genkeypair -keystore /tmp/ci-release.jks -storetype JKS -alias ci \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass cipassword -keypass cipassword -dname "CN=Bemo Play CI"
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease -Ppixelplayer.enableAbiSplits=false \
+            -PAPP_VERSION_NAME=0.4.0 \
+            -Pandroid.injected.signing.store.file=/tmp/ci-release.jks \
+            -Pandroid.injected.signing.store.password=cipassword \
+            -Pandroid.injected.signing.key.alias=ci \
+            -Pandroid.injected.signing.key.password=cipassword
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+
+      - name: Run the stability pass
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: bash .github/scripts/stability.sh
+
+      - name: Upload stability evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stability-evidence
+          path: /tmp/shots
+          if-no-files-found: warn
