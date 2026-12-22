@@ -1,236 +1,114 @@
+<p align="center">
+  <img src="app/src/main/res/drawable-nodpi/bemo_mark.png" alt="Bemo Play" height="180"/>
+</p>
+
+<h1 align="center">Bemo Play</h1>
 
 <p align="center">
-  <img src="assets/PixelPlayerOSS.svg" alt="App Icon" height="250"/>
+  مشغّل موسيقى أندرويد محلي أولًا · A local-first Android music player
 </p>
 
 <p align="center">
-  <a href="https://github.com/PixelPlayerHQ/PixelPlayerOSS/releases/latest">
-    <img src="https://img.shields.io/github/v/release/PixelPlayerHQ/PixelPlayerOSS?include_prereleases&logo=github&style=for-the-badge&label=Latest%20Release" alt="Latest release">
-  </a>
-  <a href="https://f-droid.org/packages/com.lostf1sh.pixelplayeross/">
-    <img src="https://img.shields.io/f-droid/v/com.lostf1sh.pixelplayeross?logo=fdroid&style=for-the-badge&label=F-Droid" alt="F-Droid version">
-  </a>
-  <a href="https://github.com/PixelPlayerHQ/PixelPlayerOSS/releases">
-    <img src="https://img.shields.io/github/downloads/PixelPlayerHQ/PixelPlayerOSS/total?logo=github&style=for-the-badge" alt="Total downloads">
-  </a>
-  <a href="https://github.com/sponsors/lostf1sh">
-    <img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors">
-  </a>
   <img src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 11+">
-  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge" alt="GPLv3 license">
+  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge" alt="GPLv3">
 </p>
 
-<p align="center">
-  <img src="assets/screenshot1.jpeg" alt="PixelPlayerOSS home screen" width="205"/>
-  <img src="assets/screenshot2.jpeg" alt="PixelPlayerOSS now playing screen" width="205"/>
-  <img src="assets/screenshot3.jpeg" alt="PixelPlayerOSS library screen" width="205"/>
-  <img src="assets/screenshot4.jpeg" alt="PixelPlayerOSS lyrics screen" width="205"/>
-</p>
+---
 
-## What It Is
+## العربية
 
-PixelPlayerOSS is an Android music player maintained by [@lostf1sh](https://github.com/lostf1sh). It focuses on local playback, self-hosted music libraries, expressive Material 3 UI, and user-controlled online lookups.
+### ما هو التطبيق
 
-The app works offline by default. Optional online services are disabled until you enable them in setup or settings.
+بيمو بلاي (Bemo Play) مشغّل موسيقى لأندرويد يشتغل على ملفاتك المحلية أولًا. يفتح مكتبتك من الجهاز، يشغّل الصوت بدون إنترنت، ويدعم مصادرك المستضافة ذاتيًا إذا حبيت. التطبيق مجاني، بدون إعلانات، وبدون حساب.
 
-Package name: `com.lostf1sh.pixelplayeross`
+### أهم المزايا
 
-## Why This Exists
+| المجال | ما يقدمه
+| --- | --- |
+| التشغيل | محرك Media3، دعم FFmpeg، انتقال سلس بين المقاطع، تداخل صوتي، قائمة انتظار، تكرار عشوائي، مؤقت نوم، تشغيل ملفات خارجية
+| المكتبة | فحص محلي لملفات MP3 وFLAC وAAC وOGG وWAV وM4A، تصنيف حسب الألبومات والفنانين والأنواع والمجلدات، المفضلة، قوائم التشغيل، الإحصاءات، تعديل البيانات الوصفية
+| الاستضافة الذاتية | تسجيل ومزامنة Navidrome/Subsonic وJellyfin، بث مباشر، أغلفة، وتنزيلات خاصة بالتطبيق للاستماع دون إنترنت
+| الكلمات | كلمات مدمجة، ملفات `.lrc` محلية، استيراد وتحرير، بحث اختياري عبر LRCLIB
+| الصور | أغلفة محلية، استخراج ألوان الغلاف، صور فنانين مع إمكانية اختيار صورة خاصة لكل فنان
+| الواجهة | Jetpack Compose، تصميم داكن بهوية بيمو بلاي، ودعم كامل للعربية والاتجاه من اليمين إلى اليسار
+| النسخ الاحتياطي | الإعدادات وقوائم التشغيل والمفضلة والكلمات والإحصاءات وحالة التطبيق
 
-PixelPlayerOSS keeps the player FOSS-oriented and removes integrations that are not part of that direction.
+### التركيب
 
-Removed integrations include Telegram, NetEase, QQ Music, Google Drive, Gemini, Cast, Wear OS, Play Store billing, Firebase, Crashlytics, and Google Play Services runtime dependencies.
+1. نزّل أحدث ملف `app-release.apk` من صفحة الإصدارات في هذا المستودع.
+2. افتح الملف على الجهاز، وإذا ظهر تحذير من أندرويد اسمح بالتثبيت من هذا المصدر.
+3. ثبّت وافتح التطبيق، واتبع خطوات الإعداد الأولى للسماح بقراءة الصوت من الجهاز.
 
-Cloud playback is limited to self-hosted sources: Navidrome/Subsonic and Jellyfin.
+التحديثات تُثبّت فوق النسخة السابقة بدون حذف البيانات، لأن كل الإصدارات موقّعة بنفس مفتاح الإصدار.
 
-## Features
+---
+
+## English
+
+### What it is
+
+Bemo Play is an Android music player that puts your own files first. It opens the library on your device, plays offline, and can connect to a self-hosted music server if you run one. No ads, no account, no subscription.
+
+### Features
 
 | Area | Highlights |
 | --- | --- |
 | Playback | Media3 playback engine, FFmpeg support, gapless playback, crossfade, custom transitions, queue controls, shuffle, repeat, sleep timer, external file playback |
-| Library | Local scanning for MP3, FLAC, AAC, OGG, WAV, M4A, albums, artists, genres, folders, favorites, playlists, stats, metadata editing |
-| Self-hosted | Navidrome/Subsonic and Jellyfin login, sync, streaming, artwork, and app-private offline downloads |
-| Lyrics | Embedded lyrics, local `.lrc` files, lyrics import/editing, optional LRCLIB lookup |
-| Artwork | Local artwork, album-art palette extraction, optional Deezer artist image lookup |
-| Metadata | On-demand MusicBrainz matching for recording, release, and artist identifiers |
-| UI | Jetpack Compose, Material 3, dynamic color, light/dark themes, Glance widgets, animated player surfaces |
-| Backup | Preferences, playlists, favorites, lyrics, stats, and app state backup/restore |
+| Library | Local scanning for MP3, FLAC, AAC, OGG, WAV and M4A, albums, artists, genres, folders, favourites, playlists, listening stats, metadata editing |
+| Self-hosted | Navidrome/Subsonic and Jellyfin sign-in, sync, streaming, artwork and app-private offline downloads |
+| Lyrics | Embedded lyrics, local `.lrc` files, import and editing, optional LRCLIB lookup |
+| Artwork | Local artwork, album-art palette extraction, artist pictures, including your own picture for any artist |
+| Interface | Jetpack Compose, the Bemo Play dark identity, full Arabic and right-to-left support |
+| Backup | Settings, playlists, favourites, lyrics, stats and app state |
 
-## Online Services
+### Install
 
-PixelPlayerOSS separates offline playback from network lookups.
+1. Download the latest `app-release.apk` from this repository's releases.
+2. Open it on the phone, and allow installing from this source if Android asks.
+3. Install, open, and follow the first-run setup so the app can read audio from the device.
 
-| Service | Purpose | Default |
-| --- | --- | --- |
-| Navidrome/Subsonic | Self-hosted library sync, streaming, and offline downloads | User login required |
-| Jellyfin | Self-hosted library sync, streaming, and offline downloads | User login required |
-| MusicBrainz | On-demand metadata matching and identifier enrichment | Only when requested |
-| LRCLIB | Search online lyrics when local or embedded lyrics are missing | Off |
-| Deezer | Fetch missing artist artwork and cache it locally | Off |
+Updates install over the previous version without losing your data, because every build is signed with the same release key.
 
-LRCLIB and Deezer can be enabled during first-run setup or later from `Settings > Music Management > Optional online services`. MusicBrainz searches run only when you choose the lookup action for a track.
+---
 
-## Requirements
+## Build and release
 
-| Requirement | Version |
+The project is built with Gradle and JDK 21. Everything the maintainer needs is in GitHub Actions, so a build never depends on one machine.
+
+### On GitHub (the normal path)
+
+| Workflow | What it does |
 | --- | --- |
-| Android | 11 or newer, API 30+ |
-| JDK | 21 |
-| Android SDK | compile/target 37 |
+| `Baseline Build` | Runs the unit tests and builds the debug APK on every push to `main`. |
+| `Emulator proof` | Builds the signed release APK, installs that exact file on an Android 14 emulator, drives the app through first-run setup, playback, Library, the player, Settings and About, repeats the pass in Arabic and at 200% font scale, captures screenshots and the crash and ANR buffers, and uploads both the evidence and the APK as artifacts. |
 
-## Build From Source
+The release APK is signed with the project's release key, which lives in the repository secrets as `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. If those secrets are absent the workflow falls back to a throwaway key so a proof build still runs.
 
-Clone the repository:
+### Locally
 
-```sh
-git clone https://github.com/PixelPlayerHQ/PixelPlayerOSS.git
-cd PixelPlayerOSS
+```bash
+git clone https://github.com/pesb26689-cmyk/bemo-play.git
+cd bemo-play
+
+# Debug build
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleDebug -Pbemo.enableAbiSplits=false
+
+# Release build, signed with your own keystore
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -Pbemo.enableAbiSplits=false \
+  -Pandroid.injected.signing.store.file=/path/to/release.jks \
+  -Pandroid.injected.signing.store.password=YOUR_STORE_PASSWORD \
+  -Pandroid.injected.signing.key.alias=YOUR_ALIAS \
+  -Pandroid.injected.signing.key.password=YOUR_KEY_PASSWORD
 ```
 
-Build the debug APK:
+The APK lands in `app/build/outputs/apk/release/app-release.apk`. The application id is `com.bemoplay.app`.
 
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleDebug
-```
+---
 
-Build one universal debug APK for local installation:
+## Licence
 
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
-```
+Bemo Play is free software under the GNU General Public License, version 3.
 
-Build a universal unsigned release APK suitable for F-Droid verification:
+It is a fork of an open-source Android music player released under the same licence. The original copyright notices, the licence text and the attribution required by the licence are kept in the source files and in the `LICENSE` file of this repository. They are part of the source, not of the app's interface.
 
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -Ppixelplayer.enableAbiSplits=false -Ppixelplayer.disableReleaseSigning=true
-```
-
-Run unit tests:
-
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:testDebugUnitTest
-```
-
-Generate the baseline profile with a connected device or emulator:
-
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :baselineprofile:generateBaselineProfile
-```
-
-## Download
-
-PixelPlayerOSS is available on F-Droid:
-
-<a href="https://f-droid.org/packages/com.lostf1sh.pixelplayeross/">
-  <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">
-</a>
-
-GitHub releases are available at:
-
-```text
-https://github.com/PixelPlayerHQ/PixelPlayerOSS/releases
-```
-
-Obtainium app id:
-
-```text
-com.lostf1sh.pixelplayeross
-```
-
-Public releases are planned on a regular weekly cadence when `main` passes the release checklist.
-
-F-Droid listing metadata lives in `fastlane/metadata/android/en-US`; build/release notes for F-Droid are in [docs/FDROID.md](docs/FDROID.md).
-
-> Note: F-Droid builds and signs its own APKs from source, so they may lag behind GitHub releases while the new version works through the F-Droid build cycle. F-Droid and GitHub APK signatures differ — switching between the two requires an uninstall/reinstall.
-
-### Alpha builds
-
-Every merge into `main` automatically publishes a pre-release tagged like `v0.3.0-alpha.N` on the [releases page](https://github.com/PixelPlayerHQ/PixelPlayerOSS/releases). These are cutting-edge builds for testing new changes before they reach a stable release — expect rough edges.
-
-To install one, download the APK for your device from the release assets and sideload it: `arm64-v8a` fits most modern devices, `armeabi-v7a` is for older 32-bit ones.
-
-Alpha builds are signed with a dedicated CI key, so they update over each other, but switching between alpha and a stable or F-Droid install requires an uninstall/reinstall. In Obtainium, enable "Include prereleases" to get alphas automatically.
-
-## Support
-
-If PixelPlayerOSS is useful to you, you can support ongoing development through [GitHub Sponsors](https://github.com/sponsors/lostf1sh).
-
-## Project Structure
-
-```text
-app/src/main/java/com/lostf1sh/pixelplayeross/
-- data/             Room, repositories, preferences, services, workers
-- di/               Hilt modules and qualifiers
-- presentation/     Compose screens, components, navigation, ViewModels
-- ui/               Theme and Glance widgets
-- utils/            Shared utilities
-
-baselineprofile/      Macrobenchmark and baseline profile generation
-```
-
-## Tech Stack
-
-| Area | Technology |
-| --- | --- |
-| Language | Kotlin |
-| UI | Jetpack Compose |
-| Design | Material 3 |
-| Playback | AndroidX Media3, ExoPlayer, FFmpeg |
-| Database | Room |
-| Dependency Injection | Hilt |
-| Preferences | DataStore |
-| Background Work | WorkManager |
-| Networking | Retrofit, OkHttp |
-| Images | Coil |
-| Metadata | TagLib |
-
-## Contributing
-
-Contributions are welcome. Open an issue or pull request with a focused change and include test/build results when possible.
-
-Useful local checks:
-
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:compileDebugKotlin
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:lintDebug
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:testDebugUnitTest
-```
-
-Release process: [docs/RELEASE.md](docs/RELEASE.md)
-
-F-Droid notes: [docs/FDROID.md](docs/FDROID.md)
-
-Privacy policy: [PRIVACY.md](PRIVACY.md)
-
-Security policy: [SECURITY.md](SECURITY.md)
-
-## License
-
-PixelPlayerOSS is licensed under the [GNU General Public License v3.0](LICENSE) (`SPDX-License-Identifier: GPL-3.0-or-later`).
-
-```
-PixelPlayerOSS
-Copyright (C) 2026 Theo Vilardo
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
-```
-
-Distributed APKs include third-party components under their own licenses. In particular, the optional FFmpeg decoder dependency `org.jellyfin.media3:media3-ffmpeg-decoder` is GPL-3.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-<p align="center">
-  Maintained by <a href="https://github.com/lostf1sh">lostf1sh</a>
-</p>
-<p align="center">
-  Logo designed by <a href="https://github.com/NPSummers">Aureal</a>.
-</p>
+Bemo Play is distributed in the hope that it will be useful, but without any warranty, without even the implied warranty of merchantability or fitness for a particular purpose. See the licence text for the full terms.

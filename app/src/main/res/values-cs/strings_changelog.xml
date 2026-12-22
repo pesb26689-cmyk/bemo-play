@@ -120,7 +120,7 @@
     <string-array name="presentation_batch_g_changelog_070_fixes">
         <item>Přibyla metadata pro F-Droid a Fastlane, informace o soukromí a zabezpečení, dokumentace závislostí a licencí i pokyny pro přispěvatele.</item>
         <item>Bez místních podpisových klíčů zůstávají produkční sestavení nepodepsaná.</item>
-        <item>Přibyla volba pixelplayer.disableReleaseSigning=true pro reprodukovatelná nepodepsaná ověřovací sestavení.</item>
+        <item>Přibyla volba bemo.disableReleaseSigning=true pro reprodukovatelná nepodepsaná ověřovací sestavení.</item>
         <item>Zdokumentovali jsme licence prostředků a závislostí včetně nativních a binárních artefaktů Maven a závislostí z JitPacku.</item>
     </string-array>
 

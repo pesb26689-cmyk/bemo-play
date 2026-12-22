@@ -34,7 +34,7 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
 
       - name: Assemble debug APK
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Pbemo.enableAbiSplits=false
 
       - name: Upload unit test report
         if: always()

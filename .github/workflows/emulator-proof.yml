@@ -29,7 +29,7 @@ jobs:
           "$SDKMAN" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
       - name: Assemble debug APK
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Pbemo.enableAbiSplits=false
 
       - name: Assemble the signed release APK
         # Signs with the project's stable release key when the repository secrets are present, so
@@ -57,7 +57,7 @@ jobs:
             KEY_ALIAS=ci
             KEY_PASS=cipassword
           fi
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease -Ppixelplayer.enableAbiSplits=false \
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
             -PAPP_VERSION_NAME=0.4.0 \
             -Pandroid.injected.signing.store.file=/tmp/release.jks \
             -Pandroid.injected.signing.store.password="$STORE_PASS" \

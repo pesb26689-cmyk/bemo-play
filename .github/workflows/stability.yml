@@ -31,7 +31,7 @@ jobs:
           "$SDKMAN" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
       - name: Assemble debug APK
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Pbemo.enableAbiSplits=false
 
       - name: Assemble release APK signed with a throwaway CI keystore
         continue-on-error: true
@@ -39,7 +39,7 @@ jobs:
           keytool -genkeypair -keystore /tmp/ci-release.jks -storetype JKS -alias ci \
             -keyalg RSA -keysize 2048 -validity 3650 \
             -storepass cipassword -keypass cipassword -dname "CN=Bemo Play CI"
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease -Ppixelplayer.enableAbiSplits=false \
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
             -PAPP_VERSION_NAME=0.4.0 \
             -Pandroid.injected.signing.store.file=/tmp/ci-release.jks \
             -Pandroid.injected.signing.store.password=cipassword \
