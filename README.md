@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/bemo_mark.png" alt="Bemo Play" height="180"/>
+  <img src="assets/banner.png" alt="Bemo Play" width="100%"/>
+</p>
+
+<p align="center">
+  <img src="assets/icon.png" alt="Bemo Play icon" width="112"/>
 </p>
 
 <h1 align="center">Bemo Play</h1>
@@ -13,8 +17,31 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/pesb26689-cmyk/bemo-play/releases/latest"><img src="https://img.shields.io/github/v/release/pesb26689-cmyk/bemo-play?style=for-the-badge&label=version&color=8B5CF6" alt="Version"></a>
+  <a href="https://github.com/pesb26689-cmyk/bemo-play/releases"><img src="https://img.shields.io/github/downloads/pesb26689-cmyk/bemo-play/bemo-play.apk/total?style=for-the-badge&label=downloads&color=FF57D2" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 11+">
   <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge" alt="GPLv3">
+  <img src="https://img.shields.io/badge/Languages-العربية%20%7C%20English-57D8FF?style=for-the-badge" alt="Arabic and English">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 11+">
+  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge" alt="GPLv3">
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/home-en.jpg" alt="Home in English" width="19%"/>
+  <img src="assets/screenshots/player-en.jpg" alt="Now playing" width="19%"/>
+  <img src="assets/screenshots/library-en.jpg" alt="Library" width="19%"/>
+  <img src="assets/screenshots/settings-en.jpg" alt="Settings" width="19%"/>
+  <img src="assets/screenshots/about-en.jpg" alt="About" width="19%"/>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/home-ar.jpg" alt="الرئيسية" width="19%"/>
+  <img src="assets/screenshots/library-ar.jpg" alt="المكتبة" width="19%"/>
+  <img src="assets/screenshots/settings-ar.jpg" alt="الإعدادات" width="19%"/>
+  <img src="assets/screenshots/about-ar.jpg" alt="حول التطبيق" width="19%"/>
 </p>
 
 ---
