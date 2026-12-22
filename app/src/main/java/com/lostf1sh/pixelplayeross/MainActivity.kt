@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -798,6 +799,10 @@ class MainActivity : ComponentActivity() {
                 resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
             }
         }
+        // The bar's real height, which grows past its minimum when the system font scale is
+        // large. Content reserves this instead of the constant so nothing sits under the bar.
+        var navBarMeasuredHeight by remember { mutableStateOf(navBarOccupiedHeight) }
+        val navBarReservedHeight = maxOf(navBarOccupiedHeight, navBarMeasuredHeight)
         val navBarVisibilityProgressState = animateFloatAsState(
             targetValue = if (shouldHideNavigationBar) 0f else 1f,
             animationSpec = tween(
@@ -974,7 +979,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(navBarOccupiedHeight)
+                                .height(navBarReservedHeight)
                         )
                     }
                 }
@@ -1149,7 +1154,7 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(navBarOccupiedHeight)
+                                .heightIn(min = navBarReservedHeight)
                                 .clipToBounds()
                         ) {
                             val onSearchIconDoubleTap = remember(playerViewModel) {
@@ -1161,7 +1166,10 @@ class MainActivity : ComponentActivity() {
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
                                     .padding(bottom = bottomBarPadding)
-                                    .onSizeChanged { componentHeightPx = it.height }
+                                    .onSizeChanged {
+                                        componentHeightPx = it.height
+                                        navBarMeasuredHeight = it.height
+                                    }
                                     .graphicsLayer {
                                         val expansionHide = if (showPlayerContentArea) {
                                             playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
@@ -1173,7 +1181,7 @@ class MainActivity : ComponentActivity() {
                                         translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
                                         alpha = 1f
                                     }
-                                    .height(navBarHeight)
+                                    .heightIn(min = navBarHeight)
                                     .padding(horizontal = horizontalPadding)
                                     .graphicsLayer {
                                         val fraction = playerViewModel.playerContentExpansionFraction.value
