@@ -302,6 +302,17 @@ def main():
     log('installed build=%s package=%s' % (state['build'], state['pkg']))
     grant()
 
+    # The launcher icon exactly as the device draws it: home screen, then the app drawer.
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+    time.sleep(4)
+    shot('40-launcher-home')
+    adb('shell', 'input', 'swipe', str(state['w'] // 2), str(int(state['h'] * 0.85)),
+        str(state['w'] // 2), str(int(state['h'] * 0.35)), '250')
+    time.sleep(4)
+    shot('41-launcher-drawer')
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+    time.sleep(2)
+
     adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
     time.sleep(14)
     save('00-foreground.txt', resumed_activity()[-4000:])
