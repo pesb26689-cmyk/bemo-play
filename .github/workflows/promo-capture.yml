@@ -28,8 +28,12 @@ jobs:
           yes | "$SDKMAN" --licenses > /dev/null || true
           "$SDKMAN" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
-      - name: Check ffmpeg is available for the demo library
-        run: ffmpeg -version | head -2
+      - name: Install ffmpeg for the demo library
+        # The runner image does not ship ffmpeg, and the demo tracks need real tags and cover art.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -2
 
       - name: Assemble the signed release APK
         # The promo is recorded from the signed release build, not a debug one: no debug banner,

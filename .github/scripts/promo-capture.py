@@ -190,9 +190,18 @@ def record_sequence():
         ep.log('played %r' % (rows[0]['text'] or rows[0]['desc']))
     else:
         ep.log('WARN: no song row to play')
-    pause(8, 'player sitting on the now playing state')
+    pause(4, 'playback started')
+    mini = ep.find('bemotesttrack') or ep.find('fatiha') or ep.find('الفاتحة')
+    if mini is not None:
+        ep.tap_node(mini, wait=5)
+        ep.log('opened the full player')
+    pause(7, 'the player sits, full screen')
     ep.shot('p06-playing')
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(2)
 
+    ep.ensure_home()
+    pause(2, 'home with the mini player')
     ep.tap('settings', wait=5, optional=True)
     pause(3, 'settings opened')
     ep.shot('p07-settings')
