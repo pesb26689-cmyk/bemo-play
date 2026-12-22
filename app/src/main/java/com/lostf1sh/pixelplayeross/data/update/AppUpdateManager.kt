@@ -58,6 +58,7 @@ enum class UpdateError {
     NOTHING_PUBLISHED,
     DOWNLOAD_FAILED,
     INVALID_APK,
+    CHECKSUM_MISMATCH,
     NOT_NEWER,
     INSTALL_FAILED,
 }
@@ -180,7 +181,12 @@ class AppUpdateManager @Inject constructor(
                 // cancel() aborts the call, which surfaces here as an IOException; Idle stands.
                 ensureActive()
                 Timber.w(error, "Update download failed")
-                _status.value = UpdateStatus.Failed(UpdateError.DOWNLOAD_FAILED, release)
+                val reason = if (error is ChecksumMismatchException) {
+                    UpdateError.CHECKSUM_MISMATCH
+                } else {
+                    UpdateError.DOWNLOAD_FAILED
+                }
+                _status.value = UpdateStatus.Failed(reason, release)
                 return@launch
             }
             val check = verify(apk)
@@ -267,6 +273,11 @@ class AppUpdateManager @Inject constructor(
         val target = downloadedApk(release)
         val partial = File(dir, target.name + ".part")
 
+        val expectedMd5 = release.checksumMd5
+        val expectedSha256 = release.checksumSha256
+        val digestMd5 = java.security.MessageDigest.getInstance("MD5")
+        val digestSha256 = java.security.MessageDigest.getInstance("SHA-256")
+
         val request = Request.Builder().url(release.apkUrl).get().build()
         val call = downloadClient.newCall(request).also { activeDownload = it }
         try {
@@ -284,6 +295,8 @@ class AppUpdateManager @Inject constructor(
                             val count = input.read(buffer)
                             if (count < 0) break
                             output.write(buffer, 0, count)
+                            digestMd5.update(buffer, 0, count)
+                            digestSha256.update(buffer, 0, count)
                             written += count
                             if (total != null) {
                                 val percent = (written * 100 / total).toInt()
@@ -301,6 +314,16 @@ class AppUpdateManager @Inject constructor(
             }
         } finally {
             activeDownload = null
+        }
+        // Refuse a file that does not match the hash the release published. This runs before the
+        // package installer ever sees it, so an unverified APK can never be offered for install.
+        val actualMd5 = digestMd5.digest().joinToString("") { "%02x".format(it) }
+        val actualSha256 = digestSha256.digest().joinToString("") { "%02x".format(it) }
+        val md5Ok = expectedMd5 == null || expectedMd5.equals(actualMd5, ignoreCase = true)
+        val shaOk = expectedSha256 == null || expectedSha256.equals(actualSha256, ignoreCase = true)
+        if (!md5Ok || !shaOk) {
+            partial.delete()
+            throw ChecksumMismatchException(expectedMd5 ?: expectedSha256, actualMd5)
         }
         if (!partial.renameTo(target)) throw IOException("Could not finalize $target")
         target
@@ -396,3 +419,7 @@ class AppUpdateManager @Inject constructor(
         const val UPDATES_DIR = "updates"
     }
 }
+
+/** The downloaded file did not match the hash published with the release. */
+class ChecksumMismatchException(expected: String?, actual: String) :
+    IOException("Checksum mismatch: expected $expected, got $actual")

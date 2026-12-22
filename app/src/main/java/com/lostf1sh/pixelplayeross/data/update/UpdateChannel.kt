@@ -57,6 +57,9 @@ data class AppRelease(
     val apkUrl: String,
     val apkSizeBytes: Long?,
     val pageUrl: String,
+    /** Hash published in the release notes, when the release carries one. */
+    val checksumSha256: String? = null,
+    val checksumMd5: String? = null,
 )
 
 /** Whether [release] is newer than the running build, assuming both are on the same channel. */

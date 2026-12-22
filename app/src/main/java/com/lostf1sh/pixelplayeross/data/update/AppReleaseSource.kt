@@ -99,6 +99,8 @@ class AppReleaseSource @Inject constructor(
                         apkUrl = asset.optString("browser_download_url"),
                         apkSizeBytes = asset.optLong("size", -1L).takeIf { it > 0 },
                         pageUrl = release.optString("html_url").ifBlank { "$PROJECT_URL/releases/tag/$tag" },
+                        checksumSha256 = publishedHash(release.optString("body"), "sha-?256"),
+                        checksumMd5 = publishedHash(release.optString("body"), "md5"),
                     )
                 }
                 .maxByOrNull { (version, _) -> version }
@@ -124,6 +126,8 @@ class AppReleaseSource @Inject constructor(
                         apkUrl = asset.optString("browser_download_url"),
                         apkSizeBytes = asset.optLong("size", -1L).takeIf { it > 0 },
                         pageUrl = release.optString("html_url").ifBlank { "$PROJECT_URL/releases/tag/$tag" },
+                        checksumSha256 = publishedHash(release.optString("body"), "sha-?256"),
+                        checksumMd5 = publishedHash(release.optString("body"), "md5"),
                     )
                 }
                 .maxByOrNull { (version, _) -> version }
@@ -142,4 +146,11 @@ class AppReleaseSource @Inject constructor(
             }
         }
     }
+}
+
+/** Reads a published hash such as "MD5: 6d29..." or "SHA-256: ab12..." out of the release notes. */
+private fun publishedHash(body: String?, algorithm: String): String? {
+    if (body.isNullOrBlank()) return null
+    val match = Regex("(?i)" + algorithm + "\\s*[:=]?\\s*([a-f0-9]{32,64})").find(body) ?: return null
+    return match.groupValues[1].lowercase()
 }

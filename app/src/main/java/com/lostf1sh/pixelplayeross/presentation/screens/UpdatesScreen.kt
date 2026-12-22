@@ -312,6 +312,7 @@ private fun statusMessage(state: UpdatesUiState): String = when (val status = st
             UpdateError.NOTHING_PUBLISHED -> R.string.updates_error_nothing_published
             UpdateError.DOWNLOAD_FAILED -> R.string.updates_error_download
             UpdateError.INVALID_APK -> R.string.updates_error_invalid_apk
+            UpdateError.CHECKSUM_MISMATCH -> R.string.updates_error_checksum
             UpdateError.NOT_NEWER -> R.string.updates_error_not_newer
             UpdateError.INSTALL_FAILED -> R.string.updates_error_install
         }
