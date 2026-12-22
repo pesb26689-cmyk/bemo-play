@@ -119,12 +119,12 @@ fun HomeGradientTopBar(
     )
 
     TopAppBar(
-        modifier = Modifier.background(BemoPalette.Background.copy(alpha = animatedAlpha)),
+        modifier = Modifier.background(BemoPalette.Background.copy(alpha = animatedAlpha * 0.92f)),
         title = { },
         navigationIcon = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 10.dp)
+                modifier = Modifier.padding(start = 16.dp)
             ) {
                 // Opens the app sidebar (shortcuts such as Listening Stats and Equalizer).
                 BemoPlainIconButton(
@@ -137,8 +137,8 @@ fun HomeGradientTopBar(
         actions = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(end = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                modifier = Modifier.padding(end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 BemoPlainIconButton(
                     icon = Icons.Rounded.Search,

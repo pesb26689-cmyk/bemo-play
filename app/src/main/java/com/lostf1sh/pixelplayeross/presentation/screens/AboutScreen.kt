@@ -16,6 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -409,81 +410,92 @@ private fun AboutHeroCard(
     val heroShape = AbsoluteSmoothCornerShape(30.dp, 60)
     val haptic = LocalHapticFeedback.current
 
-    Surface(
-        modifier = modifier,
+    com.lostf1sh.pixelplayeross.ui.theme.BemoGlowCard(
+        modifier = modifier.fillMaxWidth(),
         shape = heroShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 2.dp,
+        containerColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.Card,
+        glowColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonViolet,
+        secondaryGlowColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 20.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                // Exact preserved Bemo Play logo mark framed in a subtle neon gradient ring.
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardElevated)
+                        .border(
+                            width = 2.dp,
+                            brush = com.lostf1sh.pixelplayeross.ui.theme.bemoNeonRimBrush(alpha = 0.9f),
+                            shape = CircleShape
+                        )
+                        .padding(3.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // The same artwork the launcher draws, so the app has one mark everywhere.
                     Image(
                         painter = painterResource(R.drawable.bemo_mark),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(54.dp)
                             .clip(CircleShape),
                     )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.about_app_name),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = stringResource(R.string.about_tagline),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.width(14.dp))
 
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.tertiaryContainer)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onLongPress = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onVersionLongPress()
-                                },
-                            )
-                        },
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.about_version_format, versionName),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        fontWeight = FontWeight.SemiBold,
+                        text = stringResource(R.string.about_app_name),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.about_tagline),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextSecondary,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
 
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(com.lostf1sh.pixelplayeross.ui.theme.bemoAccentButtonBrush(), CircleShape)
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onLongPress = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onVersionLongPress()
+                            },
+                        )
+                    },
+            ) {
+                Text(
+                    text = stringResource(R.string.about_version_format, versionName),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = androidx.compose.ui.graphics.Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
@@ -532,8 +544,12 @@ private fun AboutLinkCard(
                 onClick = onClick,
             ),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp,
+        color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.Card,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            brush = com.lostf1sh.pixelplayeross.ui.theme.bemoGlassBorderBrush(alphaScale = 0.9f)
+        ),
+        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -548,7 +564,7 @@ private fun AboutLinkCard(
                 Icon(
                     painter = link.icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan,
                     modifier = Modifier
                         .padding(10.dp)
                         .size(24.dp),
@@ -613,8 +629,12 @@ private fun ContributorCard(
             .clip(shape)
             .then(clickableModifier),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp,
+        color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.Card,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            brush = com.lostf1sh.pixelplayeross.ui.theme.bemoGlassBorderBrush(alphaScale = 0.9f)
+        ),
+        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier

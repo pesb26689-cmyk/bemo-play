@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -137,7 +138,18 @@ fun RowScope.CustomNavigationBarItem(
                         .fillMaxSize()
                         .padding(horizontal = indicatorPadding)
                         .background(
-                            color = indicatorColor,
+                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                colors = listOf(
+                                    com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonIndigo.copy(alpha = 0.42f),
+                                    com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonViolet.copy(alpha = 0.36f),
+                                    com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan.copy(alpha = 0.28f)
+                                )
+                            ),
+                            shape = indicatorShape
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan.copy(alpha = 0.35f),
                             shape = indicatorShape
                         )
                 )

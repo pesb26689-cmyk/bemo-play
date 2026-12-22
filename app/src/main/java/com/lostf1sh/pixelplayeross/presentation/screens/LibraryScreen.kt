@@ -835,10 +835,12 @@ fun LibraryScreen(
 
     val currentTabTitle = visibleCurrentTabId.displayTitle()
 
-    val headerContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    val headerContainerColor = Color.Transparent
 
+    com.lostf1sh.pixelplayeross.ui.theme.BemoBackground(modifier = Modifier.fillMaxSize()) {
     Scaffold(
-        modifier = Modifier.background(brush = gradientBrush),
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
         topBar = {
             Column(
                 modifier = Modifier.background(headerContainerColor)
@@ -871,18 +873,18 @@ fun LibraryScreen(
                                 modifier = Modifier.padding(start = 8.dp),
                                 text = stringResource(R.string.presentation_batch_d_library_title),
                                 fontFamily = RoundedSans,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextPrimary,
                                 fontSize = 30.sp,
-                                letterSpacing = 0.sp
+                                letterSpacing = (-0.3).sp
                             )
                         }
                     },
                     actions = {
                         Row(
-                            modifier = Modifier.padding(end = 10.dp),
+                            modifier = Modifier.padding(end = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             com.lostf1sh.pixelplayeross.ui.theme.BemoPlainIconButton(
                                 icon = Icons.Rounded.Bookmark,
@@ -906,28 +908,19 @@ fun LibraryScreen(
                     )
                 )
                 if (!isCompactNavigation) {
-                    val showTabIndicator = false
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = currentTabIndex,
-                        containerColor = Color.Transparent,
-                        edgePadding = 12.dp,
-                        indicator = {
-                            if (showTabIndicator) {
-                                TabRowDefaults.PrimaryIndicator(
-                                    modifier = Modifier.tabIndicatorOffset(selectedTabIndex = currentTabIndex),
-                                    height = 3.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        },
-                        divider = {}
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp, bottom = 14.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        tabTitles.forEachIndexed { index, rawId ->
+                        itemsIndexed(tabTitles) { index, rawId ->
                             val tabId = rawId.toLibraryTabIdOrNull() ?: LibraryTabId.SONGS
-                            TabAnimation(
-                                index = index,
-                                title = tabId.storageKey,
-                                selectedIndex = currentTabIndex,
+                            com.lostf1sh.pixelplayeross.ui.theme.BemoFilterChip(
+                                label = stringResource(tabId.titleRes),
+                                selected = currentTabIndex == index,
                                 onClick = {
                                     scope.launch {
                                         pagerState.animateScrollToPage(
@@ -940,24 +933,13 @@ fun LibraryScreen(
                                         )
                                     }
                                 }
-                            ) {
-                                Text(
-                                    text = stringResource(tabId.titleRes),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (currentTabIndex == index) FontWeight.Bold else FontWeight.Medium
-                                )
-                            }
+                            )
                         }
-                        TabAnimation(
-                            index = -1,
-                            title = stringResource(R.string.presentation_batch_d_edit_library_tabs_cd),
-                            selectedIndex = currentTabIndex,
-                            onClick = { showReorderTabsSheet = true }
-                        ) {
-                            Icon(
-                                Icons.Default.Edit,
+                        item {
+                            com.lostf1sh.pixelplayeross.ui.theme.BemoPlainIconButton(
+                                icon = Icons.Default.Edit,
                                 contentDescription = stringResource(R.string.presentation_batch_d_reorder_tabs_cd),
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+                                onClick = { showReorderTabsSheet = true }
                             )
                         }
                     }
@@ -1002,24 +984,29 @@ fun LibraryScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .background(color = headerContainerColor)
+                    .background(color = Color.Transparent)
                     .fillMaxSize()
             ) {
+                val sheetShape = AbsoluteSmoothCornerShape(
+                    cornerRadiusTL = 34.dp,
+                    smoothnessAsPercentBL = 60,
+                    cornerRadiusBL = 0.dp,
+                    smoothnessAsPercentBR = 60,
+                    cornerRadiusBR = 0.dp,
+                    smoothnessAsPercentTR = 60,
+                    cornerRadiusTR = 34.dp,
+                    smoothnessAsPercentTL = 60
+                )
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 0.dp, vertical = 0.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = 34.dp,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusBL = 0.dp,
-                        smoothnessAsPercentBR = 60,
-                        cornerRadiusBR = 0.dp,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusTR = 34.dp,
-                        smoothnessAsPercentTL = 60
-                    )
+                        .border(
+                            width = 1.dp,
+                            brush = com.lostf1sh.pixelplayeross.ui.theme.bemoGlassBorderBrush(alphaScale = 1.0f),
+                            shape = sheetShape
+                        ),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    shape = sheetShape
                 ) {
                     Column(Modifier.fillMaxSize()) {
                         val availableSortOptions by playerViewModel.availableSortOptions.collectAsStateWithLifecycle()
@@ -1806,6 +1793,7 @@ fun LibraryScreen(
                 )
             }
         }
+    }
     }
 
 

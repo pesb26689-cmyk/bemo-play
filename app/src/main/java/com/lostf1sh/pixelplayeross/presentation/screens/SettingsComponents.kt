@@ -90,7 +90,7 @@ fun SettingsSection(title: String, icon: @Composable () -> Unit, content: @Compo
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.tertiary
             )
         }
         content()
@@ -108,9 +108,11 @@ fun SettingsItem(
 ) {
     Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
             modifier =
                     modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable(onClick = onClick)
     ) {
         Row(

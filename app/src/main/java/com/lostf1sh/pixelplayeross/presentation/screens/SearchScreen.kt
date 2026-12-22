@@ -439,10 +439,15 @@ fun SearchScreen(
                         onExpandedChange = {},
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(searchbarCornerRadius)),
+                            .clip(RoundedCornerShape(searchbarCornerRadius))
+                            .border(
+                                width = 1.dp,
+                                brush = com.lostf1sh.pixelplayeross.ui.theme.bemoGlassBorderBrush(alphaScale = 1.1f),
+                                shape = RoundedCornerShape(searchbarCornerRadius)
+                            ),
                         colors = SearchBarDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                            dividerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                            containerColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardElevated.copy(alpha = 0.85f),
+                            dividerColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardBorder,
                             inputFieldColors = searchBarInputFieldColors
                         ),
                         content = {}
@@ -450,10 +455,16 @@ fun SearchScreen(
                 }
 
                 FilledIconButton(
-                    modifier = Modifier.padding(bottom = 2.dp),
+                    modifier = Modifier
+                        .padding(bottom = 2.dp)
+                        .border(
+                            width = 1.dp,
+                            color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardBorder,
+                            shape = CircleShape
+                        ),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        containerColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardElevated.copy(alpha = 0.85f),
+                        contentColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextPrimary
                     ),
                     onClick = { navController.navigateSafely(Screen.Settings.route) }
                 ) {

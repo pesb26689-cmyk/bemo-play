@@ -424,30 +424,30 @@ fun HomeScreen(
                 }
             )
         }
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                HomeGradientTopBar(
-                    onMenuClick = onOpenSidebar,
-                    onSearchClick = {
-                        navController.navigateSafely(Screen.Search.route)
-                    },
-                    onStreamingClick = {
-                        showStreamingProviderSheet = true
-                    },
-                    onSettingsClick = {
-                        navController.navigateSafely(Screen.Settings.route)
-                    },
-                    isScrolled = isScrolledPastThreshold.value
-                )
-            }
-        ) { innerPadding ->
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(com.lostf1sh.pixelplayeross.ui.theme.bemoBackgroundBrush()),
-                contentPadding = PaddingValues(
+        BemoBackground(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                topBar = {
+                    HomeGradientTopBar(
+                        onMenuClick = onOpenSidebar,
+                        onSearchClick = {
+                            navController.navigateSafely(Screen.Search.route)
+                        },
+                        onStreamingClick = {
+                            showStreamingProviderSheet = true
+                        },
+                        onSettingsClick = {
+                            navController.navigateSafely(Screen.Settings.route)
+                        },
+                        isScrolled = isScrolledPastThreshold.value
+                    )
+                }
+            ) { innerPadding ->
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding(),
                     // Reserve the bottom bar and the system navigation inset, so the last row of
                     // the list can scroll clear of the bar and show its own bottom edge.
@@ -455,7 +455,7 @@ fun HomeScreen(
                             + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             + 38.dp + bottomPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item(
                     key = "home_greeting",
@@ -857,6 +857,7 @@ fun HomeScreen(
                 }
             }
         }
+        }
         if (bottomGradientHeight > 0.dp) {
             Box(
                 modifier = Modifier
@@ -963,12 +964,14 @@ fun YourMixHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = BemoShapes.Card
+        shape = BemoShapes.Card,
+        glowColor = BemoPalette.NeonViolet,
+        secondaryGlowColor = BemoPalette.NeonCyan
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 22.dp, end = 18.dp, top = 20.dp, bottom = 20.dp),
+                .padding(start = 22.dp, end = 18.dp, top = 22.dp, bottom = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -976,7 +979,7 @@ fun YourMixHeader(
                     text = stringResource(R.string.home_your_mix_title),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontFamily = RoundedSans,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     ),
                     color = BemoPalette.TextPrimary,
                 )
@@ -989,17 +992,23 @@ fun YourMixHeader(
 
             Spacer(modifier = Modifier.width(16.dp))
 
+            val shuffleShape = androidx.compose.foundation.shape.CircleShape
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .clip(shuffleShape)
                     .background(
-                        if (isShuffleEnabled) BemoPalette.Accent else BemoPalette.CardElevated
+                        brush = if (isShuffleEnabled) {
+                            com.lostf1sh.pixelplayeross.ui.theme.bemoBrandBrush()
+                        } else {
+                            com.lostf1sh.pixelplayeross.ui.theme.bemoAccentButtonBrush()
+                        },
+                        shape = shuffleShape
                     )
                     .border(
                         1.dp,
-                        if (isShuffleEnabled) androidx.compose.ui.graphics.Color.Transparent else BemoPalette.CardBorder,
-                        androidx.compose.foundation.shape.CircleShape
+                        Color.White.copy(alpha = if (isShuffleEnabled) 0.45f else 0.22f),
+                        shuffleShape
                     )
                     .clickable(
                         role = androidx.compose.ui.semantics.Role.Button,
@@ -1010,7 +1019,7 @@ fun YourMixHeader(
                 Icon(
                     imageVector = Icons.Rounded.Shuffle,
                     contentDescription = stringResource(R.string.cd_shuffle_play),
-                    tint = BemoPalette.TextPrimary,
+                    tint = Color.White,
                     modifier = Modifier.size(24.dp),
                 )
             }

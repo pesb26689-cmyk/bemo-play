@@ -131,9 +131,9 @@ private fun PlayerInternalNavigationItemsRow(
         var lastSearchTapTimestamp by remember { mutableStateOf(0L) }
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
-            val selectedColor = MaterialTheme.colorScheme.primary
-            val unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            val indicatorColorFromTheme = MaterialTheme.colorScheme.secondaryContainer
+            val selectedColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan
+            val unselectedColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextSecondary
+            val indicatorColorFromTheme = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonIndigo.copy(alpha = 0.35f)
 
             val iconPainterResId = if (isSelected && item.selectedIconResId != null && item.selectedIconResId != 0) {
                 item.selectedIconResId

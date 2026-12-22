@@ -246,23 +246,27 @@ private fun DailyMixCard(
 
 @Composable
 fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
-    // The reference banner: full-width, rounded, pink-to-lavender-to-pale-blue gradient,
-    // dark bold label with a smaller line under it, and a dark circle with a note on the right.
+    // Sleek full-width luminous banner echoing the Bemo Play cyan-lavender-magenta spectrum.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 4.dp)
             .clip(BemoShapes.Banner)
             .background(
                 Brush.horizontalGradient(
                     colors = listOf(
-                        BemoPalette.BannerPink,
+                        BemoPalette.BannerBlue,
                         BemoPalette.BannerLavender,
-                        BemoPalette.BannerBlue
+                        BemoPalette.BannerPink
                     )
                 )
             )
-            .padding(start = 22.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.45f),
+                shape = BemoShapes.Banner
+            )
+            .padding(start = 22.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -270,13 +274,16 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
             Text(
                 text = stringResource(R.string.presentation_batch_g_daily_mix_heading),
                 style = BemoType.bannerLabel(),
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold
             )
             Text(
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = Modifier.padding(top = 3.dp),
                 text = stringResource(R.string.presentation_batch_g_daily_mix_based_on_history),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = RoundedSans),
-                color = BemoPalette.BannerText.copy(alpha = 0.7f)
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = RoundedSans,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = BemoPalette.BannerText.copy(alpha = 0.72f)
             )
         }
         Box(
@@ -284,13 +291,14 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
                 .padding(start = 12.dp)
                 .size(46.dp)
                 .clip(CircleShape)
-                .background(BemoPalette.BannerText),
+                .background(BemoPalette.BannerText)
+                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.MusicNote,
                 contentDescription = null,
-                tint = BemoPalette.BannerPink,
+                tint = BemoPalette.BannerBlue,
                 modifier = Modifier.size(22.dp)
             )
         }

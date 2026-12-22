@@ -186,7 +186,7 @@ internal fun MiniPlayerContentInternal(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .background(LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.12f))
                         .clickable(
                             interactionSource = previousInteraction,
                             indication = miniPlayerIndication,
@@ -200,7 +200,7 @@ internal fun MiniPlayerContentInternal(
                     Icon(
                         imageVector = Icons.Rounded.SkipPrevious,
                         contentDescription = stringResource(R.string.previous_track),
-                        tint = LocalMaterialTheme.current.primary,
+                        tint = LocalMaterialTheme.current.onPrimaryContainer,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -208,15 +208,18 @@ internal fun MiniPlayerContentInternal(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 val playPauseCorner by animateDpAsState(
-                    targetValue = if (isPlaying) 10.dp else 18.dp,
+                    targetValue = if (isPlaying) 12.dp else 18.dp,
                     animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                     label = "MiniPlayerPlayPauseCorner"
                 )
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(38.dp)
                         .clip(RoundedCornerShape(playPauseCorner))
-                        .background(LocalMaterialTheme.current.primary)
+                        .background(
+                            brush = com.lostf1sh.pixelplayeross.ui.theme.bemoAccentButtonBrush(),
+                            shape = RoundedCornerShape(playPauseCorner)
+                        )
                         .clickable(
                             interactionSource = playPauseInteraction,
                             indication = miniPlayerIndication,
@@ -229,7 +232,7 @@ internal fun MiniPlayerContentInternal(
                 ) {
                     MorphingPlayPauseIcon(
                         isPlaying = isPlaying,
-                        tint = LocalMaterialTheme.current.onPrimary,
+                        tint = androidx.compose.ui.graphics.Color.White,
                         size = 22.dp
                     )
                 }
@@ -240,7 +243,7 @@ internal fun MiniPlayerContentInternal(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .background(LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.12f))
                         .clickable(
                             interactionSource = nextInteraction,
                             indication = miniPlayerIndication,
@@ -251,7 +254,7 @@ internal fun MiniPlayerContentInternal(
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = stringResource(R.string.next_track),
-                        tint = LocalMaterialTheme.current.primary,
+                        tint = LocalMaterialTheme.current.onPrimaryContainer,
                         modifier = Modifier.size(22.dp)
                     )
                 }

@@ -1204,7 +1204,11 @@ class MainActivity : ComponentActivity() {
                                         clip = true
                                         shadowElevation = navBarElevationPx
                                     },
-                                color = NavigationBarDefaults.containerColor
+                                color = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardGlass,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    width = 1.dp,
+                                    brush = com.lostf1sh.pixelplayeross.ui.theme.bemoGlassBorderBrush(alphaScale = 1.15f)
+                                )
                             ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,

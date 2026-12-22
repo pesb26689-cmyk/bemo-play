@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -204,12 +205,12 @@ private fun AppSidebarBackHandler(
 
 @Composable
 private fun drawerItemColors(): NavigationDrawerItemColors = NavigationDrawerItemDefaults.colors(
-    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    selectedContainerColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonIndigo.copy(alpha = 0.28f),
+    selectedIconColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan,
+    selectedTextColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextPrimary,
     unselectedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    unselectedIconColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextSecondary,
+    unselectedTextColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.TextSecondary
 )
 
 @Composable
@@ -266,19 +267,43 @@ private fun DrawerContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 24.dp, horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardElevated)
+                    .border(
+                        width = 1.5.dp,
+                        brush = com.lostf1sh.pixelplayeross.ui.theme.bemoNeonRimBrush(alpha = 0.9f),
+                        shape = CircleShape
+                    )
+                    .padding(2.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.foundation.Image(
+                    painter = painterResource(R.drawable.bemo_mark),
+                    contentDescription = stringResource(R.string.presentation_batch_g_app_name),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                )
+            }
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.presentation_batch_g_app_name),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.presentation_batch_g_app_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -288,12 +313,13 @@ private fun DrawerContent(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f))
+                    .background(com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardElevated)
+                    .border(1.dp, com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.CardBorder, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
                     contentDescription = stringResource(R.string.sidebar_edit_shortcuts),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan,
                     modifier = Modifier.size(18.dp)
                 )
             }

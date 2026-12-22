@@ -84,16 +84,25 @@ fun StatsOverviewCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 20.dp),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        colors = CardDefaults.cardColors(containerColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.Card),
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            brush = com.lostf1sh.pixelplayeross.ui.theme.bemoGlassBorderBrush(alphaScale = 1.0f)
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         onClick = onClick
     ) {
         Box(
             modifier = Modifier
                 .background(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonViolet.copy(alpha = 0.08f),
+                            androidx.compose.ui.graphics.Color.Transparent
+                        )
+                    )
                 )
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -317,7 +326,13 @@ private fun MiniListeningTimeline(summary: PlaybackStatsRepository.PlaybackStats
                         .height((70.dp * heightFraction).coerceAtLeast(10.dp))
                         .clip(CircleShape)
                         .background(
-                            color = MaterialTheme.colorScheme.primary
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan,
+                                    com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonViolet,
+                                    com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonIndigo
+                                )
+                            )
                         )
                 )
                 Spacer(modifier = Modifier.height(8.dp))

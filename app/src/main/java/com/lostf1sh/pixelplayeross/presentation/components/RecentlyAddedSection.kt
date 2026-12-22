@@ -82,8 +82,8 @@ fun RecentlyAddedSection(
                     .height(40.dp)
                     .width(64.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.secondary
+                    containerColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonIndigo.copy(alpha = 0.28f),
+                    contentColor = com.lostf1sh.pixelplayeross.ui.theme.BemoPalette.NeonCyan
                 ),
                 onClick = onPlayAllClick
             ) {
