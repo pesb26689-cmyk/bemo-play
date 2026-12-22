@@ -51,6 +51,13 @@ class AppReleaseSource @Inject constructor(
     companion object {
         private const val PROJECT_URL = "https://github.com/pesb26689-cmyk/bemo-play"
 
+        /**
+         * Every release publishes its APK under this one name, so the download link is the same
+         * for every version and never has to be rebuilt from a tag.
+         */
+        private const val STABLE_APK_URL =
+            "https://github.com/pesb26689-cmyk/bemo-play/releases/latest/download/bemo-play.apk"
+
         /** Release applicationId; debug builds add a suffix but should still see real releases. */
         internal const val PUBLISHED_PACKAGE = "com.bemoplay.app"
         private const val FDROID_API = "https://f-droid.org/api/v1/packages"
@@ -96,7 +103,7 @@ class AppReleaseSource @Inject constructor(
                         channel = UpdateChannel.ALPHA,
                         versionName = tag.removePrefix("v"),
                         versionCode = null,
-                        apkUrl = asset.optString("browser_download_url"),
+                        apkUrl = STABLE_APK_URL,
                         apkSizeBytes = asset.optLong("size", -1L).takeIf { it > 0 },
                         pageUrl = release.optString("html_url").ifBlank { "$PROJECT_URL/releases/tag/$tag" },
                         checksumSha256 = publishedHash(release.optString("body"), "sha-?256"),
@@ -123,7 +130,7 @@ class AppReleaseSource @Inject constructor(
                         channel = UpdateChannel.STABLE,
                         versionName = tag.removePrefix("v"),
                         versionCode = null,
-                        apkUrl = asset.optString("browser_download_url"),
+                        apkUrl = STABLE_APK_URL,
                         apkSizeBytes = asset.optLong("size", -1L).takeIf { it > 0 },
                         pageUrl = release.optString("html_url").ifBlank { "$PROJECT_URL/releases/tag/$tag" },
                         checksumSha256 = publishedHash(release.optString("body"), "sha-?256"),

@@ -57,11 +57,16 @@ jobs:
       - name: Assemble release APK
         run: ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false
 
+      - name: Name the APK for the stable download path
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk dist/bemo-play.apk
+
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
           name: bemo-play-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: dist/bemo-play.apk
           if-no-files-found: warn
 
       - name: Upload R8 mapping
@@ -79,10 +84,10 @@ jobs:
           # The release may already exist (published by hand); then attach the asset to it
           # instead of failing.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" dist/bemo-play.apk --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
-              app/build/outputs/apk/release/*.apk \
+              dist/bemo-play.apk \
               --title "$GITHUB_REF_NAME" \
               --notes "Bemo Play $GITHUB_REF_NAME. Complete corresponding source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME"
           fi
