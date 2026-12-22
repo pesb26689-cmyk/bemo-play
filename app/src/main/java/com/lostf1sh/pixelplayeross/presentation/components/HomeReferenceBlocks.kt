@@ -73,14 +73,14 @@ fun HomeGreetingRow(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(BemoPalette.CardElevated)
+                .background(BemoPalette.AvatarFill)
                 .border(1.dp, BemoPalette.CardBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.Person,
                 contentDescription = null,
-                tint = BemoPalette.TextSecondary,
+                tint = BemoPalette.TextPrimary,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -147,8 +147,8 @@ fun HomeDiscoverCard(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(2.8f)
+                    .fillMaxWidth(0.62f)
+                    .aspectRatio(1.6f)
                     .clip(BemoShapes.Artwork)
             )
 

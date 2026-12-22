@@ -48,6 +48,7 @@ object BemoPalette {
     val Card = Color(0xFF16121F)
     val CardElevated = Color(0xFF1D1829)
     val CardBorder = Color(0xFF2B2439)
+    val AvatarFill = Color(0xFF4A4656)
 
     val Glow = Color(0xFF7C3AED)
     val Accent = Color(0xFF8B5CF6)
