@@ -118,7 +118,7 @@ internal fun ScreenSurface(
                     this.clip = false
                 }
             }
-            .background(com.lostf1sh.pixelplayeross.ui.theme.bemoBackgroundBrush())
+            .background(MaterialTheme.colorScheme.background)
     ) {
         content()
 

@@ -455,7 +455,7 @@ fun HomeScreen(
                             + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             + 38.dp + bottomPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item(
                     key = "home_greeting",
@@ -968,7 +968,7 @@ fun YourMixHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 22.dp, end = 18.dp, top = 20.dp, bottom = 20.dp),
+                .padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {

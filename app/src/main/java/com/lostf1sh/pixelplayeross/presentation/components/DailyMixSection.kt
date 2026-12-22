@@ -262,7 +262,7 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
                     )
                 )
             )
-            .padding(start = 22.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -282,7 +282,7 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
         Box(
             modifier = Modifier
                 .padding(start = 12.dp)
-                .size(46.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(BemoPalette.BannerText),
             contentAlignment = Alignment.Center

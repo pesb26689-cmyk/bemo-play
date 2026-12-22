@@ -139,7 +139,7 @@ fun HomeDiscoverCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
@@ -148,11 +148,11 @@ fun HomeDiscoverCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(2.4f)
+                    .aspectRatio(2.8f)
                     .clip(BemoShapes.Artwork)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = stringResource(R.string.home_discover_title),
@@ -161,7 +161,7 @@ fun HomeDiscoverCard(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = stringResource(R.string.home_discover_body),
@@ -170,7 +170,7 @@ fun HomeDiscoverCard(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             BemoPillButton(
                 label = stringResource(R.string.home_discover_browse_music),
@@ -178,7 +178,7 @@ fun HomeDiscoverCard(
                 icon = Icons.Rounded.Add
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),

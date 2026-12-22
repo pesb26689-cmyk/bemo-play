@@ -148,9 +148,13 @@ fun BemoGlowCard(
                 .matchParentSize()
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(glowColor.copy(alpha = 0.34f), Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(3000f, 260f),
-                        radius = 1500f
+                        colors = listOf(
+                            glowColor.copy(alpha = 0.62f),
+                            glowColor.copy(alpha = 0.22f),
+                            Color.Transparent
+                        ),
+                        center = androidx.compose.ui.geometry.Offset(2400f, 180f),
+                        radius = 1300f
                     )
                 )
         )
