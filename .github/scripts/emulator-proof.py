@@ -268,6 +268,59 @@ def wizard_step():
     return None if n is None else (n['text'] or n['desc'])
 
 
+def run_wizard(shot_prefix='02-wizard'):
+    for i in range(40):
+        dismiss_dialogs()
+        step = wizard_step()
+        if step is None and has('library'):
+            log('wizard finished after %d iterations' % i)
+            return True
+        if shot_prefix and i < 6:
+            shot('%s-%d' % (shot_prefix, i + 1))
+        if has('finish'):
+            tap('finish', wait=3)
+        else:
+            tap_xy(state['w'] * 0.875, state['h'] * 0.877, wait=3)
+    log('WARN: wizard did not report completion')
+    return False
+
+
+def home_actions():
+    """Tap Home's actions and record what each one opened."""
+    if not ensure_home():
+        log('WARN: could not reach Home for the action pass')
+        return
+    if tap('favorites', wait=4, optional=True):
+        shot('03c-home-chip-favorites')
+        log('CHIP favorites -> library tab: %s' % (has('songs') or has('albums') or has('liked')))
+        ensure_home()
+    if tap('browse music', wait=4, optional=True):
+        shot('03d-home-browse-music')
+        log('BROWSE MUSIC -> library: %s' % (has('songs') or has('albums')))
+        ensure_home()
+    if tap('create playlist', wait=3, optional=True):
+        shot('03e-home-create-playlist')
+        log('CREATE PLAYLIST dialog shown: %s' % has('playlist name'))
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+    if tap('import tracks', wait=4, optional=True):
+        shot('03f-home-import-tracks')
+        log('IMPORT TRACKS picker shown: %s' % (has('recent') or has('browse') or has('audio')))
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+    ensure_home()
+    if tap('sidebar', wait=3, optional=True) or tap('open sidebar', wait=3, optional=True):
+        shot('03g-home-drawer')
+        if tap("what's new", wait=3, optional=True):
+            shot('03h-home-whats-new')
+            log("WHATS NEW sheet shown: %s" % has('changelog'))
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+            time.sleep(2)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+    ensure_home()
+
+
 def tap_bottom(want, wait=3.0):
     """Tap the lowest on-screen match, which is the bottom navigation bar rather than a label."""
     root = ui()
@@ -343,54 +396,10 @@ def main():
     save('00-foreground.txt', resumed_activity()[-4000:])
     shot('01-welcome')
 
-    for i in range(40):
-        dismiss_dialogs()
-        step = wizard_step()
-        if step is None and has('library'):
-            log('wizard finished after %d iterations' % i)
-            break
-        if i < 6:
-            shot('02-wizard-%d' % (i + 1))
-        if has('finish'):
-            tap('finish', wait=3)
-        else:
-            tap_xy(state['w'] * 0.875, state['h'] * 0.877, wait=3)
-    else:
-        log('WARN: wizard did not report completion')
+    run_wizard()
     time.sleep(4)
     shot('03-home')
-    # Home's reference actions, exercised rather than assumed: each one is tapped and the screen
-    # it lands on is recorded, so the report can say what actually worked.
-    if ensure_home():
-        if tap('favorites', wait=4, optional=True):
-            shot('03c-home-chip-favorites')
-            log('CHIP favorites -> library tab: %s' % (has('songs') or has('albums') or has('liked')))
-            ensure_home()
-        if tap('browse music', wait=4, optional=True):
-            shot('03d-home-browse-music')
-            log('BROWSE MUSIC -> library: %s' % (has('songs') or has('albums')))
-            ensure_home()
-        if tap('create playlist', wait=3, optional=True):
-            shot('03e-home-create-playlist')
-            log('CREATE PLAYLIST dialog shown: %s' % has('playlist name'))
-            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-            time.sleep(2)
-        if tap('import tracks', wait=4, optional=True):
-            shot('03f-home-import-tracks')
-            log('IMPORT TRACKS picker shown: %s' % (has('recent') or has('browse') or has('audio')))
-            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-            time.sleep(2)
-        ensure_home()
-        if tap('sidebar', wait=3, optional=True) or tap('open sidebar', wait=3, optional=True):
-            shot('03g-home-drawer')
-            if tap("what's new", wait=3, optional=True):
-                shot('03h-home-whats-new')
-                log("WHATS NEW sheet shown: %s" % has('changelog'))
-                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-                time.sleep(2)
-            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-            time.sleep(2)
-        ensure_home()
+    home_actions()
 
     # Home scrolled fully to the end: the last row must clear the bottom bar and show its own
     # bottom edge, which is what proves the reserved padding is enough.
@@ -589,6 +598,14 @@ def main():
     adb('shell', 'content', 'delete', '--uri', 'content://media/external/audio/media',
         '--where', "_data LIKE '%BemoTestTrack%'")
     adb('shell', 'rm', '-f', WAV_DEVICE)
+    # Wipe the app's own state too, so the empty Home is exactly what a new user sees: no restored
+    # queue, no mini player.
+    adb('shell', 'pm', 'clear', state['pkg'])
+    time.sleep(2)
+    adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
+    time.sleep(12)
+    run_wizard(shot_prefix=None)
+    time.sleep(3)
     for name, locale, scale in (('50-empty-home', 'en-US', '1.0'),
                                 ('51-empty-ar-home', 'ar-EG', '1.0'),
                                 ('52-empty-large-home', 'en-US', '2.0')):
@@ -600,6 +617,15 @@ def main():
         time.sleep(14)
         back_until_home()
         shot(name)
+        if name == '50-empty-home':
+            home_actions()
+            adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
+            adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
+            adb('shell', 'am', 'force-stop', state['pkg'])
+            time.sleep(2)
+            adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
+            time.sleep(14)
+            back_until_home()
     adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
 

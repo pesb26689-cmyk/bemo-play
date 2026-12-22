@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -120,6 +121,7 @@ fun HomeFilterChipRow(
  * The Discover card: artwork tile, title, supporting line and the browse / create / import actions.
  * At large font scales the two lower pills stack so their labels are never clipped.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeDiscoverCard(
     onBrowseMusic: () -> Unit,
@@ -127,9 +129,6 @@ fun HomeDiscoverCard(
     onImportTracks: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fontScale = LocalDensity.current.fontScale
-    val stackActions = fontScale >= 1.3f
-
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -140,7 +139,7 @@ fun HomeDiscoverCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
@@ -149,7 +148,7 @@ fun HomeDiscoverCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(2.2f)
+                    .aspectRatio(2.4f)
                     .clip(BemoShapes.Artwork)
             )
 
@@ -181,43 +180,22 @@ fun HomeDiscoverCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            if (stackActions) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BemoPillButton(
-                        label = stringResource(R.string.home_discover_create_playlist),
-                        onClick = onCreatePlaylist,
-                        icon = Icons.Rounded.FormatListBulleted,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    BemoPillButton(
-                        label = stringResource(R.string.home_discover_import_tracks),
-                        onClick = onImportTracks,
-                        icon = Icons.Rounded.Download,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BemoPillButton(
-                        label = stringResource(R.string.home_discover_create_playlist),
-                        onClick = onCreatePlaylist,
-                        icon = Icons.Rounded.FormatListBulleted,
-                        modifier = Modifier.weight(1f)
-                    )
-                    BemoPillButton(
-                        label = stringResource(R.string.home_discover_import_tracks),
-                        onClick = onImportTracks,
-                        icon = Icons.Rounded.Download,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                maxItemsInEachRow = 2
+            ) {
+                BemoPillButton(
+                    label = stringResource(R.string.home_discover_create_playlist),
+                    onClick = onCreatePlaylist,
+                    icon = Icons.Rounded.FormatListBulleted
+                )
+                BemoPillButton(
+                    label = stringResource(R.string.home_discover_import_tracks),
+                    onClick = onImportTracks,
+                    icon = Icons.Rounded.Download
+                )
             }
         }
     }

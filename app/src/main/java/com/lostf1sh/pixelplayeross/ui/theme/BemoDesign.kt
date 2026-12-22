@@ -201,7 +201,7 @@ fun BemoPillButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     filled: Boolean = false,
-    iconSize: Int = 18
+    iconSize: Int = 16
 ) {
     val container = if (filled) BemoPalette.SelectedChipFill else Color.Transparent
     val contentColor = if (filled) BemoPalette.SelectedChipText else BemoPalette.TextPrimary
@@ -217,7 +217,7 @@ fun BemoPillButton(
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
