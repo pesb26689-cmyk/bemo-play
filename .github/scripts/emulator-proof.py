@@ -602,10 +602,14 @@ def main():
     # queue, no mini player.
     adb('shell', 'pm', 'clear', state['pkg'])
     time.sleep(2)
+    # Clearing data drops the granted permissions, and the wizard then stalls on a system
+    # permission dialog; grant them again before the first launch.
+    grant()
     adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
     time.sleep(12)
     run_wizard(shot_prefix=None)
     time.sleep(3)
+    log('empty pass reached home: %s' % has('hello, welcome'))
     for name, locale, scale in (('50-empty-home', 'en-US', '1.0'),
                                 ('51-empty-ar-home', 'ar-EG', '1.0'),
                                 ('52-empty-large-home', 'en-US', '2.0')):
