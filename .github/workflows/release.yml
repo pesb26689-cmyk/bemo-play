@@ -31,19 +31,25 @@ jobs:
           yes | "$SDKMAN" --licenses > /dev/null || true
           "$SDKMAN" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
-      # Signing is optional so a build without the keystore still produces an inspectable APK.
-      # Add BEMO_KEYSTORE_B64, BEMO_KEYSTORE_PASSWORD, BEMO_KEY_ALIAS and BEMO_KEY_PASSWORD
-      # as repository secrets to get a signed release.
-      - name: Decode keystore
-        if: ${{ secrets.BEMO_KEYSTORE_B64 != '' }}
+      - name: Prepare signing when the keystore secret exists
+        env:
+          KEYSTORE_B64: ${{ secrets.BEMO_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.BEMO_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BEMO_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BEMO_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.BEMO_KEYSTORE_B64 }}" | base64 -d > bemo-release.jks
-          cat > keystore.properties <<EOF
-          storeFile=bemo-release.jks
-          storePassword=${{ secrets.BEMO_KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.BEMO_KEY_ALIAS }}
-          keyPassword=${{ secrets.BEMO_KEY_PASSWORD }}
-          EOF
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > bemo-release.jks
+            {
+              echo "storeFile=bemo-release.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > keystore.properties
+            echo "Signing configured."
+          else
+            echo "No keystore secret set: building an unsigned release APK."
+          fi
 
       - name: Unit tests
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
@@ -70,7 +76,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
+          gh release create "$GITHUB_REF_NAME" \
             app/build/outputs/apk/release/*.apk \
-            --title "${GITHUB_REF_NAME}" \
-            --notes "Bemo Play ${GITHUB_REF_NAME}. Complete corresponding source: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${GITHUB_REF_NAME}"
+            --title "$GITHUB_REF_NAME" \
+            --notes "Bemo Play $GITHUB_REF_NAME. Complete corresponding source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME"
