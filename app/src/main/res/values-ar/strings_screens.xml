@@ -35,7 +35,7 @@
     <string name="about_support_chip_ci">إصدارات منتظمة</string>
     <string name="about_support_chip_foss">مفتوح المصدر</string>
     <string name="about_support_chip_streaming">موسيقى مستضافة ذاتياً</string>
-    <string name="about_support_cta">ادعمنا على GitHub</string>
+    <string name="about_support_cta">فتح المشكلات</string>
     <string name="about_support_eyebrow">الدعم</string>
     <string name="about_tagline">مشغل موسيقى مفتوح المصدر تم بناؤه مع مجتمعه.</string>
     <string name="about_version_format">الإصدار v%1$s</string>
@@ -299,7 +299,7 @@
     <string name="setup_theme_dark_description">مظهر Material 3 الداكن الافتراضي لتطبيق Bemo Play.</string>
     <string name="home_empty_placeholder_subtitle">سيظهر مزيجك الموسيقي هنا عندما يعثر Bemo Play على أغانٍ أو يزامن مصدراً.</string>
     <string name="crash_report_share_subject">تقرير تعطل Bemo Play</string>
-    <string name="about_support_title">ادعم Bemo Play</string>
+    <string name="about_support_title">Bemo Play مفتوح المصدر</string>
     <string name="dash_jellyfin_sync_favorites_title">مزامنة المفضلة</string>
     <string name="dash_jellyfin_sync_favorites_subtitle">مزامنة ثنائية الاتجاه للأغاني المعجب بها مع مفضلة Jellyfin</string>
     <string name="dash_jellyfin_sync_favorites_synced">تمت مزامنة المفضلة مع Jellyfin</string>
