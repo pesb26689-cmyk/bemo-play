@@ -799,10 +799,6 @@ class MainActivity : ComponentActivity() {
                 resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
             }
         }
-        // The bar's real height, which grows past its minimum when the system font scale is
-        // large. Content reserves this instead of the constant so nothing sits under the bar.
-        var navBarMeasuredHeight by remember { mutableStateOf(navBarOccupiedHeight) }
-        val navBarReservedHeight = maxOf(navBarOccupiedHeight, navBarMeasuredHeight)
         val navBarVisibilityProgressState = animateFloatAsState(
             targetValue = if (shouldHideNavigationBar) 0f else 1f,
             animationSpec = tween(
@@ -979,7 +975,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(navBarReservedHeight)
+                                .height(navBarOccupiedHeight)
                         )
                     }
                 }
@@ -1154,7 +1150,7 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = navBarReservedHeight)
+                                .height(navBarOccupiedHeight)
                                 .clipToBounds()
                         ) {
                             val onSearchIconDoubleTap = remember(playerViewModel) {
@@ -1166,11 +1162,7 @@ class MainActivity : ComponentActivity() {
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
                                     .padding(bottom = bottomBarPadding)
-                                    .onSizeChanged {
-                                        componentHeightPx = it.height
-                                        // Dp, not px: the reserved height is used by Dp modifiers.
-                                        navBarMeasuredHeight = with(density) { it.height.toDp() }
-                                    }
+                                    .onSizeChanged { componentHeightPx = it.height }
                                     .graphicsLayer {
                                         val expansionHide = if (showPlayerContentArea) {
                                             playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
@@ -1182,7 +1174,7 @@ class MainActivity : ComponentActivity() {
                                         translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
                                         alpha = 1f
                                     }
-                                    .heightIn(min = navBarHeight)
+                                    .height(navBarHeight)
                                     .padding(horizontal = horizontalPadding)
                                     .graphicsLayer {
                                         val fraction = playerViewModel.playerContentExpansionFraction.value
