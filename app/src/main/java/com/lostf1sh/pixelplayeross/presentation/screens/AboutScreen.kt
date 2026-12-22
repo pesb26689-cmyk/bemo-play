@@ -43,9 +43,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.FilledIconButton
@@ -104,6 +107,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopB
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.components.BetaInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import kotlinx.coroutines.launch
@@ -192,6 +196,8 @@ fun AboutScreen(
             onClick = { navController.navigateSafely(Screen.Licenses.route) },
         ),
     )
+
+    var showBuildInfo by remember { mutableStateOf(false) }
 
     val transitionState = remember { MutableTransitionState(false) }
     LaunchedEffect(Unit) {
@@ -325,6 +331,25 @@ fun AboutScreen(
                 )
             }
 
+            item(key = "build_info") {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.about_build_info)) },
+                    supportingContent = { Text(stringResource(R.string.about_build_info_subtitle)) },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 12.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { showBuildInfo = true },
+                )
+            }
+
             item(key = "maintainer_title") {
                 AboutSectionHeader(
                     title = stringResource(R.string.about_maintainer_title),
@@ -351,6 +376,12 @@ fun AboutScreen(
 
             item(key = "bottom_spacer") {
                 Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+
+        if (showBuildInfo) {
+            ModalBottomSheet(onDismissRequest = { showBuildInfo = false }) {
+                BetaInfoBottomSheet()
             }
         }
 

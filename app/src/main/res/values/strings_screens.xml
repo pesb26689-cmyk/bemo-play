@@ -222,6 +222,8 @@
     <string name="about_link_fdroid_subtitle">Available on GitHub</string>
     <string name="about_licenses_title">Licenses &amp; attribution</string>
     <string name="about_licenses_subtitle">Open-source libraries, fonts and bundled data</string>
+    <string name="about_build_info">Build info</string>
+    <string name="about_build_info_subtitle">Version, build type and device details</string>
     <string name="about_licenses_sheet_subtitle">Third-party software, fonts and data bundled with this app.</string>
     <string name="licenses_tab_all">All</string>
     <string name="licenses_tab_libraries">Libraries</string>

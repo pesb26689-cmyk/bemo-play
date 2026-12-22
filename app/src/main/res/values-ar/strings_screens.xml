@@ -4,6 +4,8 @@
     <string name="about_link_fdroid_subtitle">متوفر على GitHub</string>
     <string name="about_licenses_title">التراخيص والإسناد</string>
     <string name="about_licenses_subtitle">المكتبات مفتوحة المصدر والخطوط والبيانات المضمّنة</string>
+    <string name="about_build_info">معلومات البناء</string>
+    <string name="about_build_info_subtitle">الإصدار ونوع البناء وتفاصيل الجهاز</string>
     <string name="about_licenses_sheet_subtitle">برامج الجهات الخارجية والخطوط والبيانات المضمّنة في هذا التطبيق.</string>
     <string name="licenses_tab_all">الكل</string>
     <string name="licenses_tab_libraries">المكتبات</string>

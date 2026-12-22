@@ -372,9 +372,6 @@ fun HomeScreen(
                     onMoreOptionsClick = {
                         showChangelogBottomSheet = true
                     },
-                    onBetaClick = {
-                        showBetaInfoBottomSheet = true
-                    },
                     onStreamingClick = {
                           showStreamingProviderSheet = true
                     },
