@@ -97,6 +97,26 @@ class AppReleaseSourceTest {
         pageUrl = "https://example.invalid",
     )
 
+    @Test
+    fun `a stable release with the fixed asset name is offered whatever the device ABI`() {
+        val release = """
+            {"tag_name":"v0.5.0","prerelease":false,"draft":false,
+             "html_url":"https://github.com/pesb26689-cmyk/bemo-play/releases/tag/v0.5.0",
+             "body":"MD5: 8c5a915278c1f18f65faa229968c2c00\nSHA-256: 764fa3606a8fe19c88738849401c9dd37c859950c39746280549cb1892039e78",
+             "assets":[{"name":"bemo-play.apk","size":48660385,
+               "browser_download_url":"https://github.com/pesb26689-cmyk/bemo-play/releases/download/v0.5.0/bemo-play.apk"}]}
+        """
+        val latest = AppReleaseSource.parseLatestStable(JSONArray("[$release]"), listOf("arm64-v8a"))
+
+        assertThat(latest!!.versionName).isEqualTo("0.5.0")
+        assertThat(latest.apkUrl)
+            .isEqualTo("https://github.com/pesb26689-cmyk/bemo-play/releases/latest/download/bemo-play.apk")
+        assertThat(latest.apkSizeBytes).isEqualTo(48660385L)
+        assertThat(latest.checksumMd5).isEqualTo("8c5a915278c1f18f65faa229968c2c00")
+        assertThat(latest.checksumSha256)
+            .isEqualTo("764fa3606a8fe19c88738849401c9dd37c859950c39746280549cb1892039e78")
+    }
+
     private fun release(
         tag: String,
         prerelease: Boolean = true,

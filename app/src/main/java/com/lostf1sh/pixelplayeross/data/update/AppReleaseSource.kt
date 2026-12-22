@@ -58,6 +58,9 @@ class AppReleaseSource @Inject constructor(
         private const val STABLE_APK_URL =
             "https://github.com/pesb26689-cmyk/bemo-play/releases/latest/download/bemo-play.apk"
 
+        /** The asset name behind [STABLE_APK_URL]; every release uploads the APK under it. */
+        private const val STABLE_APK_ASSET_NAME = "bemo-play.apk"
+
         /** Release applicationId; debug builds add a suffix but should still see real releases. */
         internal const val PUBLISHED_PACKAGE = "com.bemoplay.app"
         private const val FDROID_API = "https://f-droid.org/api/v1/packages"
@@ -127,7 +130,8 @@ class AppReleaseSource @Inject constructor(
                 .mapNotNull { release ->
                     val tag = release.optString("tag_name")
                     val version = ReleaseVersion.parse(tag) ?: return@mapNotNull null
-                    val asset = pickAsset(release.optJSONArray("assets"), supportedAbis) ?: return@mapNotNull null
+                    val assets = release.optJSONArray("assets")
+                    val asset = pickStableAsset(assets, supportedAbis) ?: return@mapNotNull null
                     version to AppRelease(
                         channel = UpdateChannel.STABLE,
                         versionName = tag.removePrefix("v"),
@@ -141,6 +145,22 @@ class AppReleaseSource @Inject constructor(
                 }
                 .maxByOrNull { (version, _) -> version }
                 ?.second
+        }
+
+        /**
+         * The stable channel ships one APK under a fixed name, so a release counts as available
+         * when that asset is present; a per-ABI asset is still accepted for older releases.
+         */
+        private fun pickStableAsset(assets: JSONArray?, supportedAbis: List<String>): JSONObject? {
+            if (assets == null) return null
+            val apks = (0 until assets.length())
+                .mapNotNull { assets.optJSONObject(it) }
+                .filter {
+                    it.optString("name").endsWith(".apk") &&
+                        it.optString("browser_download_url").isNotBlank()
+                }
+            return apks.firstOrNull { it.optString("name") == STABLE_APK_ASSET_NAME }
+                ?: pickAsset(assets, supportedAbis)
         }
 
         private fun pickAsset(assets: JSONArray?, supportedAbis: List<String>): JSONObject? {
