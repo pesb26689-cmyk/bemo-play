@@ -268,6 +268,17 @@ def wizard_step():
     return None if n is None else (n['text'] or n['desc'])
 
 
+def ensure_home(max_presses=4):
+    """Return to Home, verified by the greeting line the reference layout shows."""
+    for _ in range(max_presses):
+        if has('hello, welcome'):
+            return True
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+    tap('home', wait=3, optional=True)
+    return has('hello, welcome')
+
+
 def back_until_home(max_presses=6):
     for _ in range(max_presses):
         if find('library') is not None or find('المكتبة') is not None:
@@ -339,6 +350,39 @@ def main():
     swipe_up(4)
     time.sleep(1)
     shot('03b-home-scrolled-end')
+
+    # Home's reference actions, exercised rather than assumed: each one is tapped and the
+    # screen it lands on is recorded, so the report can say what actually worked.
+    if ensure_home():
+        if tap('favorites', wait=4, optional=True):
+            shot('03c-home-chip-favorites')
+            log('CHIP favorites -> library: %s' % (has('library') or has('liked')))
+            ensure_home()
+        if tap('browse music', wait=4, optional=True):
+            shot('03d-home-browse-music')
+            log('BROWSE MUSIC -> library: %s' % has('library'))
+            ensure_home()
+        if tap('create playlist', wait=3, optional=True):
+            shot('03e-home-create-playlist')
+            log('CREATE PLAYLIST dialog shown: %s' % (has('playlist name') or has('create playlist')))
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+            time.sleep(2)
+        if tap('import tracks', wait=4, optional=True):
+            shot('03f-home-import-tracks')
+            log('IMPORT TRACKS picker shown: %s' % (has('audio') or has('recent') or has('browse')))
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+            time.sleep(2)
+        ensure_home()
+        if tap('sidebar', wait=3, optional=True) or tap('menu', wait=3, optional=True):
+            shot('03g-home-drawer')
+            if tap("what's new", wait=3, optional=True):
+                shot('03h-home-whats-new')
+                log("WHATS NEW sheet shown: %s" % has('changelog'))
+                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+                time.sleep(2)
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+            time.sleep(2)
+        ensure_home()
 
     # Library, switched to the on-device source so the local songs show.
     tap('library', wait=5)

@@ -208,22 +208,6 @@ fun HomeScreen(
             else -> homeMixPreviewSongs
         }
     }
-    var homePlaceholderRefreshGeneration by rememberSaveable { mutableIntStateOf(0) }
-    var hasHomeLoadingMinimumElapsed by rememberSaveable(homePlaceholderRefreshGeneration) {
-        mutableStateOf(false)
-    }
-
-    LaunchedEffect(homePlaceholderRefreshGeneration, yourMixSongs.isEmpty()) {
-        if (yourMixSongs.isEmpty()) {
-            hasHomeLoadingMinimumElapsed = false
-            delay(HomeLoadingPlaceholderMinDurationMillis)
-            hasHomeLoadingMinimumElapsed = true
-        } else {
-            hasHomeLoadingMinimumElapsed = true
-        }
-    }
-
-    val shouldShowYourMixLoadingPlaceholder = yourMixSongs.isEmpty() && !hasHomeLoadingMinimumElapsed
     val recentSongIds = remember(playbackHistory) {
         collectRecentlyPlayedSongIds(
             playbackHistory = playbackHistory,
@@ -525,21 +509,17 @@ fun HomeScreen(
                         key = "your_mix_placeholder",
                         contentType = "your_mix_placeholder"
                     ) {
-                        if (shouldShowYourMixLoadingPlaceholder) {
-                            YourMixLoadingPlaceholder()
-                        } else {
-                            HomeDiscoverCard(
-                                onBrowseMusic = {
-                                    navController.navigateSafely(Screen.Library.route)
-                                },
-                                onCreatePlaylist = {
-                                    showCreatePlaylistDialog = true
-                                },
-                                onImportTracks = {
-                                    importTracksLauncher.launch(arrayOf("audio/*"))
-                                }
-                            )
-                        }
+                        HomeDiscoverCard(
+                            onBrowseMusic = {
+                                navController.navigateSafely(Screen.Library.route)
+                            },
+                            onCreatePlaylist = {
+                                showCreatePlaylistDialog = true
+                            },
+                            onImportTracks = {
+                                importTracksLauncher.launch(arrayOf("audio/*"))
+                            }
+                        )
                     }
                 }
 
@@ -971,22 +951,6 @@ fun HomeScreen(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun YourMixLoadingPlaceholder() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(256.dp)
-            .padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        LoadingIndicator(
-            modifier = Modifier.size(128.dp),
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
-}
-
 @Composable
 fun YourMixHeader(
     song: String,

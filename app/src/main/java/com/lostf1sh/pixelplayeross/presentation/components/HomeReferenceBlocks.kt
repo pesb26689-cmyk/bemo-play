@@ -130,16 +130,17 @@ fun HomeDiscoverCard(
     val fontScale = LocalDensity.current.fontScale
     val stackActions = fontScale >= 1.3f
 
-    BemoGlowCard(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = BemoShapes.Card
+            .padding(horizontal = 20.dp)
+            .clip(BemoShapes.Card)
+            .background(BemoPalette.Card)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
@@ -148,11 +149,11 @@ fun HomeDiscoverCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.55f)
+                    .aspectRatio(2.2f)
                     .clip(BemoShapes.Artwork)
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = stringResource(R.string.home_discover_title),
@@ -170,7 +171,7 @@ fun HomeDiscoverCard(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             BemoPillButton(
                 label = stringResource(R.string.home_discover_browse_music),
@@ -178,7 +179,7 @@ fun HomeDiscoverCard(
                 icon = Icons.Rounded.Add
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             if (stackActions) {
                 Column(
