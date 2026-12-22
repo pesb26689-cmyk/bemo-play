@@ -883,9 +883,7 @@ class MainActivity : ComponentActivity() {
                 }
         ) {
             if (showWhatsNewSheet) {
-                ModalBottomSheet(onDismissRequest = { showWhatsNewSheet = false }) {
-                    ChangelogBottomSheet()
-                }
+                WhatsNewSheet(onDismiss = { showWhatsNewSheet = false })
             }
             val railVisible = useNavigationRail && !shouldHideNavigationBar
             val animatedRailContentCornerRadius by animateDpAsState(
@@ -1407,5 +1405,14 @@ private class DynamicSmoothCornerShape(
             cachedLayoutDirection = layoutDirection
             cachedOutline = it
         }
+    }
+}
+
+/** The changelog sheet opened from the drawer's "What's new" row. */
+@androidx.compose.material3.ExperimentalMaterial3Api
+@Composable
+private fun WhatsNewSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        ChangelogBottomSheet()
     }
 }
