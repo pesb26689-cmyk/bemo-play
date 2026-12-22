@@ -500,6 +500,9 @@ def main():
     shot('33-large-about')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
 
+    # Any crash or ANR for the app shows up here even when a screen is only visited once.
+    save('99-crash-buffer.txt', adb('logcat', '-d', '-b', 'crash'))
+    save('99-events.txt', adb('logcat', '-d', '-b', 'events'))
     log('RESULT build=%s package=%s wizard=%s library_rows=%d playback=%s advancing=%s '
         'background=%s notification=%s'
         % (state['build'], state['pkg'], step is None, len(rows), played, advanced,

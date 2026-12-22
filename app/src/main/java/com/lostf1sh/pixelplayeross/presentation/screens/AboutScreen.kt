@@ -429,7 +429,7 @@ private fun AboutHeroCard(
                 ) {
                     // The same artwork the launcher draws, so the app has one mark everywhere.
                     Image(
-                        painter = painterResource(R.mipmap.ic_launcher),
+                        painter = painterResource(R.drawable.bemo_mark),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
