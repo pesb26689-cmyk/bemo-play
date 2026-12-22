@@ -119,6 +119,35 @@ def slow_tap(want, wait, why, optional=False):
     return ok
 
 
+def prepare_app_state():
+    """Everything that must already be true before the camera rolls.
+
+    The library has to be on the on-device source and fully indexed, and the artists list has to be
+    free of placeholder names, so none of that setup appears in the take.
+    """
+    ep.tap('library', wait=5)
+    filter_node = ep.find('cloud') or ep.find('dataset') or ep.find('phone android')
+    if filter_node is not None:
+        x, y = filter_node['cx'], filter_node['cy']
+        for i in range(2):
+            ep.tap_xy(x, y, wait=3)
+            after = ep.find('cloud') or ep.find('dataset') or ep.find('phone android')
+            ep.log('storage filter tap %d -> %s' % (i + 1, (after or {}).get('desc') or 'unknown'))
+    rows = ep.wait_for_songs()
+    ep.log('library rows visible before recording: %d' % len(rows))
+
+    ep.tap('artists', wait=4)
+    time.sleep(3)
+    root = ep.ui()
+    texts = [(n['text'] + ' ' + n['desc']).strip() for n in ep.nodes(root)] if root is not None else []
+    dirty = [t for t in texts if 'unknown' in t.lower() or '<unknown>' in t.lower()]
+    ep.log('artist list entries: %s' % ' | '.join(t for t in texts if t)[:400])
+    ep.log('placeholder names on screen: %d' % len(dirty))
+    ep.shot('p00-artists-before-recording')
+    ep.ensure_home()
+    time.sleep(3)
+
+
 def record_sequence():
     """The shot list, in one take. Every pause is deliberate so the result does not flicker."""
     ep.ensure_home()
@@ -201,6 +230,7 @@ def main():
     ep.dismiss_dialogs()
     ep.ensure_home()
     pause(6, 'library settles after the wizard')
+    prepare_app_state()
 
     proc = start_recording()
     try:
