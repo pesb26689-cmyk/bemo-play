@@ -22,8 +22,8 @@ class LocalOnlyMediaNotificationProvider(
     // unused in system settings.
     private val delegate: DefaultMediaNotificationProvider =
         DefaultMediaNotificationProvider.Builder(context)
-            .setChannelId(R.string.notification_channel_music_id)
-            .setChannelName(R.string.notification_channel_music_name)
+            .setChannelId(context.getString(R.string.notification_channel_music_id))
+            .setChannelName(context.getString(R.string.notification_channel_music_name))
             .build(),
 ) : MediaNotification.Provider {
 
