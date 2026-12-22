@@ -9,6 +9,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
+import com.lostf1sh.pixelplayeross.R
 
 /**
  * Wraps Media3's default provider and marks playback notifications as local-only.
@@ -16,8 +17,14 @@ import com.google.common.collect.ImmutableList
 @androidx.annotation.OptIn(UnstableApi::class)
 class LocalOnlyMediaNotificationProvider(
     private val context: Context,
+    // Media3 posts under its own default channel unless it is told which one to use; without
+    // this the player notification landed on "default_channel_id" and the app's own channel sat
+    // unused in system settings.
     private val delegate: DefaultMediaNotificationProvider =
-        DefaultMediaNotificationProvider.Builder(context).build(),
+        DefaultMediaNotificationProvider.Builder(context)
+            .setChannelId(R.string.notification_channel_music_id)
+            .setChannelName(R.string.notification_channel_music_name)
+            .build(),
 ) : MediaNotification.Provider {
 
     fun setSmallIcon(iconResId: Int) {

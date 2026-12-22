@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">Bemo Play</string>
+    <string name="notification_channel_music_name">Bemo Play Music Playback</string>
+    <string name="notification_channel_music_id" translatable="false">pixelplayer_music_channel</string>
     <string name="app_name_change_title">App Name Change</string>
     <string name="app_name_change_message">This app is now Bemo Play. Keep playing!</string>
     <string name="do_not_show_again">Do not show again</string>

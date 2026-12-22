@@ -221,6 +221,23 @@ def playback():
     return text, None, None
 
 
+
+def channel_report():
+    """Which channel the app's notifications land on, and what the device calls it."""
+    text = adb('shell', 'dumpsys', 'notification', '--noredact')
+    ids = re.findall(r'pkg=%s[^\n]*?channel=([\w.-]+)' % re.escape(state['pkg']), text)
+    report = []
+    for cid in sorted(set(ids)):
+        m = re.search(
+            r"NotificationChannel\{mId='%s', mName=([^,]*), mDescription=[^,]*, mImportance=(\d+)"
+            % re.escape(cid), text)
+        if m:
+            report.append('channel=%s name=%s importance=%s' % (cid, m.group(1).strip(), m.group(2)))
+        else:
+            report.append('channel=%s (no channel definition found)' % cid)
+    return ids, report
+
+
 def song_rows(root):
     rows = []
     for n in nodes(root):
@@ -361,9 +378,25 @@ def main():
     log('background session state=%s position=%s, media notification present=%s'
         % (bn, bp, has_notif))
 
+    # The emulator itself posts "Serial console enabled" and a keyboard notice. Dismiss anything
+    # that is not the app's own notification so the frame shows the player alone.
     adb('shell', 'cmd', 'statusbar', 'expand-notifications')
     time.sleep(3)
+    for _ in range(5):
+        root = ui()
+        victims = [n for n in nodes(root)
+                   if 'android system' in (n['text'] + ' ' + n['desc']).lower()]
+        if not victims:
+            break
+        v = victims[0]
+        adb('shell', 'input', 'swipe', str(v['x1'] + 30), str(v['cy']),
+            str(state['w'] + 200), str(v['cy']), '250')
+        log('dismissed a system notification at y=%d' % v['cy'])
+        time.sleep(2)
     shot('12-notification-shade')
+    ids, report = channel_report()
+    save('12a-channel.txt', '\n'.join(report) + '\n')
+    log('notification channels used by the app: %s' % '; '.join(report))
     adb('shell', 'cmd', 'statusbar', 'collapse')
     time.sleep(2)
     adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP')
