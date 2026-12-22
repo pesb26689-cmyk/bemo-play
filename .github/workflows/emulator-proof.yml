@@ -58,7 +58,7 @@ jobs:
             KEY_PASS=cipassword
           fi
           ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
-            -PAPP_VERSION_NAME=0.4.0 \
+            -PAPP_VERSION_NAME=0.5.0 \
             -Pandroid.injected.signing.store.file=/tmp/release.jks \
             -Pandroid.injected.signing.store.password="$STORE_PASS" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
