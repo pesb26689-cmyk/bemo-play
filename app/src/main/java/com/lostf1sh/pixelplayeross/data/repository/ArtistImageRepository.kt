@@ -3,6 +3,8 @@ package com.lostf1sh.pixelplayeross.data.repository
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Matrix
 import android.net.Uri
 import android.util.LruCache
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.update
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -62,6 +65,8 @@ class ArtistImageRepository @Inject constructor(
         private const val MAX_CUSTOM_IMAGE_DIMENSION_PX = 16_384
         private const val MAX_CUSTOM_IMAGE_TOTAL_PIXELS = 80_000_000L
         private const val TARGET_CUSTOM_IMAGE_MAX_DIMENSION_PX = 2_048
+        /** Side length of the square the crop step renders before the file is written. */
+        private const val CUSTOM_IMAGE_CROP_SIZE = 1_024
         private const val TARGET_CUSTOM_IMAGE_MAX_PIXELS = 4_194_304L
 
         internal fun calculateCustomImageSampleSize(width: Int, height: Int): Int {
@@ -304,13 +309,24 @@ class ArtistImageRepository @Inject constructor(
      * @param context Application context (used for contentResolver and filesDir)
      * @param artistId The artist's database row ID
      * @param sourceUri URI returned by the system photo-picker
+     * @param cropScale Zoom applied in the crop step (1f keeps the whole frame)
+     * @param cropPanX Horizontal offset from the crop step, as a fraction of the crop frame
+     * @param cropPanY Vertical offset from the crop step, as a fraction of the crop frame
      * @return The internal file path on success, null on failure
      */
-    suspend fun setCustomArtistImage(context: Context, artistId: Long, sourceUri: Uri): String? {
+    suspend fun setCustomArtistImage(
+        context: Context,
+        artistId: Long,
+        sourceUri: Uri,
+        cropScale: Float = 1f,
+        cropPanX: Float = 0f,
+        cropPanY: Float = 0f
+    ): String? {
         return withContext(Dispatchers.IO) {
             try {
                 val bitmap = decodeCustomArtistBitmap(context, sourceUri) ?: return@withContext null
-                val scaledBitmap = scaleBitmapIfNeeded(bitmap)
+                val cropped = cropCustomArtistBitmap(bitmap, cropScale, cropPanX, cropPanY)
+                val scaledBitmap = scaleBitmapIfNeeded(cropped)
                 try {
                     val destFile = File(context.filesDir, "artist_art_${artistId}.jpg")
                     FileOutputStream(destFile).use { out ->
@@ -324,7 +340,10 @@ class ArtistImageRepository @Inject constructor(
                     Timber.tag(TAG).d("Custom artist image saved: $internalPath")
                     internalPath
                 } finally {
-                    if (scaledBitmap !== bitmap) {
+                    if (scaledBitmap !== cropped) {
+                        cropped.recycle()
+                    }
+                    if (cropped !== bitmap) {
                         bitmap.recycle()
                     }
                     scaledBitmap.recycle()
@@ -335,6 +354,56 @@ class ArtistImageRepository @Inject constructor(
                 null
             }
         }
+    }
+
+    /**
+     * Applies the crop step to the decoded image: a square 1024px frame, zoomed by [cropScale]
+     * and shifted by the pan offsets, the same way the cover crop for playlists is rendered.
+     */
+    private fun cropCustomArtistBitmap(
+        bitmap: Bitmap,
+        cropScale: Float,
+        cropPanX: Float,
+        cropPanY: Float
+    ): Bitmap {
+        if (cropScale == 1f && cropPanX == 0f && cropPanY == 0f) {
+            return coverCropSquare(bitmap)
+        }
+
+        val size = CUSTOM_IMAGE_CROP_SIZE
+        val safeScale = cropScale.coerceIn(1f, 4f)
+        val target = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(target)
+
+        val bitmapWidth = bitmap.width.toFloat()
+        val bitmapHeight = bitmap.height.toFloat()
+        val bitmapRatio = bitmapWidth / bitmapHeight
+
+        val (baseWidth, baseHeight) = if (bitmapRatio > 1f) {
+            size * bitmapRatio to size.toFloat()
+        } else {
+            size.toFloat() to size / bitmapRatio
+        }
+
+        val scaledWidth = baseWidth * safeScale
+        val scaledHeight = baseHeight * safeScale
+        val dx = (size - scaledWidth) / 2f + cropPanX * size
+        val dy = (size - scaledHeight) / 2f + cropPanY * size
+
+        val matrix = Matrix()
+        matrix.postScale(scaledWidth / bitmapWidth, scaledHeight / bitmapHeight)
+        matrix.postTranslate(dx, dy)
+        canvas.drawBitmap(bitmap, matrix, null)
+        return target
+    }
+
+    /** Centre-crops to a square so an untouched picture still fills the round artist avatar. */
+    private fun coverCropSquare(bitmap: Bitmap): Bitmap {
+        val edge = min(bitmap.width, bitmap.height)
+        if (edge <= 0) return bitmap
+        val x = (bitmap.width - edge) / 2
+        val y = (bitmap.height - edge) / 2
+        return Bitmap.createBitmap(bitmap, x, y, edge, edge)
     }
 
     private fun decodeCustomArtistBitmap(context: Context, sourceUri: Uri): Bitmap? {

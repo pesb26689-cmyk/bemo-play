@@ -30,10 +30,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -58,6 +60,9 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import com.lostf1sh.pixelplayeross.presentation.components.ImageCropView
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Brush
@@ -73,6 +78,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -100,6 +106,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.SmartImageCompactList
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.components.SongInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.resolveNavBarOccupiedHeight
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.window.core.layout.WindowSizeClass
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
@@ -123,6 +130,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.ImageLoader
 import coil.request.ImageRequest
 import coil.size.Size
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -197,10 +205,38 @@ fun ArtistDetailScreen(
             ?: baseColorScheme
     }
 
+    // Picking a picture opens the crop step first: the artist avatar is a circle, so the user
+    // chooses the zoom and the part of the picture that survives before anything is saved.
+    val context = LocalContext.current
+    var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
+    var cropSourceBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+    var artistCropScale by remember { mutableFloatStateOf(1f) }
+    var artistCropOffset by remember { mutableStateOf(Offset.Zero) }
+
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        uri?.let { viewModel.setCustomImage(it) }
+        uri?.let {
+            artistCropScale = 1f
+            artistCropOffset = Offset.Zero
+            pendingCropUri = it
+        }
+    }
+
+    LaunchedEffect(pendingCropUri) {
+        val uri = pendingCropUri
+        if (uri == null) {
+            cropSourceBitmap = null
+            return@LaunchedEffect
+        }
+        val request = ImageRequest.Builder(context)
+            .data(uri)
+            .allowHardware(false)
+            .build()
+        val drawable = ImageLoader(context).execute(request).drawable
+        cropSourceBitmap = (drawable as? android.graphics.drawable.BitmapDrawable)
+            ?.bitmap
+            ?.asImageBitmap()
     }
 
     LaunchedEffect(Unit) {
@@ -697,6 +733,93 @@ fun ArtistDetailScreen(
                             .align(Alignment.BottomCenter)
                             .padding(bottom = selectionBottomPadding)
                     )
+                }
+            }
+        }
+    }
+
+    val cropUri = pendingCropUri
+    if (cropUri != null) {
+        BackHandler(enabled = true) { pendingCropUri = null }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f))
+                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(R.string.artist_crop_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.artist_crop_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(CircleShape)
+                    ) {
+                        val sourceBitmap = cropSourceBitmap
+                        if (sourceBitmap != null) {
+                            ImageCropView(
+                                imageBitmap = sourceBitmap,
+                                modifier = Modifier.fillMaxSize(),
+                                scale = artistCropScale,
+                                pan = artistCropOffset,
+                                enabled = true,
+                                onCrop = { scale, pan ->
+                                    artistCropScale = scale
+                                    artistCropOffset = pan
+                                }
+                            )
+                        } else {
+                            ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        TextButton(
+                            onClick = { pendingCropUri = null },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.artist_crop_cancel))
+                        }
+                        Button(
+                            onClick = {
+                                pendingCropUri = null
+                                viewModel.setCustomImage(
+                                    sourceUri = cropUri,
+                                    cropScale = artistCropScale,
+                                    cropPanX = artistCropOffset.x,
+                                    cropPanY = artistCropOffset.y
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.artist_crop_apply))
+                        }
+                    }
                 }
             }
         }

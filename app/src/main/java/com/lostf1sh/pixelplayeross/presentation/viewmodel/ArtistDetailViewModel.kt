@@ -208,11 +208,23 @@ class ArtistDetailViewModel @Inject constructor(
         loadedArtistId?.let { loadArtistData(it) }
     }
 
-    fun setCustomImage(sourceUri: Uri) {
+    fun setCustomImage(
+        sourceUri: Uri,
+        cropScale: Float = 1f,
+        cropPanX: Float = 0f,
+        cropPanY: Float = 0f
+    ) {
         val artistId = _uiState.value.artist?.id ?: return
         viewModelScope.launch {
             try {
-                val internalPath = artistImageRepository.setCustomArtistImage(context, artistId, sourceUri)
+                val internalPath = artistImageRepository.setCustomArtistImage(
+                    context = context,
+                    artistId = artistId,
+                    sourceUri = sourceUri,
+                    cropScale = cropScale,
+                    cropPanX = cropPanX,
+                    cropPanY = cropPanY
+                )
                 if (!internalPath.isNullOrBlank()) {
                     val oldEffectiveUrl = _uiState.value.effectiveImageUrl
 

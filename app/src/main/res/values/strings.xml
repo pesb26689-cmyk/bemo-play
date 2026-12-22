@@ -329,4 +329,8 @@
     <string name="about_check_updates_title">Check for updates</string>
     <string name="about_check_updates_subtitle">Look for a newer version of Bemo Play</string>
     <string name="artist_change_picture">Change picture</string>
+    <string name="artist_crop_title">Adjust the picture</string>
+    <string name="artist_crop_hint">Drag to move, pinch to zoom. The circle is what will be kept.</string>
+    <string name="artist_crop_apply">Use this picture</string>
+    <string name="artist_crop_cancel">Cancel</string>
 </resources>

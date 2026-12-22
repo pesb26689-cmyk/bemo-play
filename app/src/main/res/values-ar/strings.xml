@@ -282,4 +282,8 @@
     <string name="about_check_updates_title">التحقق من التحديثات</string>
     <string name="about_check_updates_subtitle">ابحث عن إصدار أحدث من بيمو بلاي</string>
     <string name="artist_change_picture">تغيير الصورة</string>
+    <string name="artist_crop_title">اضبط الصورة</string>
+    <string name="artist_crop_hint">اسحب لتحريك الصورة، واقرّب بإصبعين. الدائرة هي ما سيُحفظ.</string>
+    <string name="artist_crop_apply">استخدم هذه الصورة</string>
+    <string name="artist_crop_cancel">إلغاء</string>
 </resources>
