@@ -2709,16 +2709,18 @@ private data class TransportButtonColors(
 )
 
 private fun expressivePlayPauseButtonColors(colorScheme: ColorScheme): TransportButtonColors {
+    // One accent and one neutral. The play button carries the accent and the skips stay neutral,
+    // so a wallpaper's tertiary hue cannot drop an unrelated colour next to the sheet.
     return TransportButtonColors(
-        container = colorScheme.tertiaryFixedDim,
-        content = colorScheme.onTertiaryFixed
+        container = colorScheme.primary,
+        content = colorScheme.onPrimary
     )
 }
 
 private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButtonColors {
     return TransportButtonColors(
-        container = colorScheme.secondaryFixedDim,
-        content = colorScheme.onSecondaryFixed
+        container = colorScheme.surfaceContainerHighest,
+        content = colorScheme.onSurface
     )
 }
 

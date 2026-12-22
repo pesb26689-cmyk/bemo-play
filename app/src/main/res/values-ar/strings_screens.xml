@@ -26,7 +26,7 @@
     <string name="licenses_cd_copy">نسخ نص الترخيص</string>
     <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">الكود المصدري</string>
-    <string name="about_maintainer_subtitle">القائمون على المشروع الأصلي.</string>
+    <string name="about_maintainer_subtitle">القائمون على بناء Bemo Play وصيانته.</string>
     <string name="about_maintainer_title">المشرف الرئيسي</string>
     <string name="about_project_subtitle">الكود المصدري والإصدارات ونقاط الدخول إلى المجتمع.</string>
     <string name="about_project_title">المشروع</string>
