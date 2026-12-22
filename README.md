@@ -24,10 +24,6 @@
   <img src="https://img.shields.io/badge/Languages-العربية%20%7C%20English-57D8FF?style=for-the-badge" alt="Arabic and English">
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 11+">
-  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge" alt="GPLv3">
-</p>
 
 <p align="center">
   <img src="assets/screenshots/home-en.jpg" alt="Home in English" width="19%"/>
