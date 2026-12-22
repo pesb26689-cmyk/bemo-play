@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Record one continuous take of Bemo Play on an emulator, for the promo video.
+
+The driving logic and every uiautomator helper come from emulator-proof.py, so a tap is resolved
+from a dump rather than a guessed coordinate. This script only adds three things: a small library
+whose every track has a real name, an album and cover art; a slow, deliberate sequence; and the
+screen recording itself.
+"""
+
+import importlib.util
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location('emulator_proof', os.path.join(HERE, 'emulator-proof.py'))
+ep = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ep)
+
+PROMO = '/tmp/promo'
+os.makedirs(PROMO, exist_ok=True)
+VIDEO = PROMO + '/bemo-play-promo.mp4'
+DEVICE_DIR = '/sdcard/Music'
+
+# Demo library. The names are generic on purpose: they read like a real reciter library without
+# putting a real person's name on a generated tone.
+LIBRARY = [
+    # file, title, artist, album, cover, tone frequency
+    ('01-fatiha.mp3', 'سورة الفاتحة', 'نور الهدى', 'الجزء الأول', 'cover1', 392),
+    ('02-ikhlas.mp3', 'سورة الإخلاص', 'نور الهدى', 'الجزء الأول', 'cover1', 440),
+    ('03-rahman.mp3', 'سورة الرحمن', 'ضياء الرحمن', 'تلاوات مختارة', 'cover2', 494),
+    ('04-mulk.mp3', 'سورة الملك', 'ضياء الرحمن', 'تلاوات مختارة', 'cover2', 523),
+]
+
+
+def sh(*args, **kwargs):
+    return subprocess.run(args, capture_output=True, text=True, **kwargs)
+
+
+def make_cover(name, c0, c1):
+    path = '/tmp/%s.jpg' % name
+    r = sh('ffmpeg', '-y', '-f', 'lavfi',
+           '-i', 'gradients=s=1000x1000:c0=%s:c1=%s:x0=0:y0=0:x1=1000:y1=1000' % (c0, c1),
+           '-frames:v', '1', path)
+    if r.returncode != 0 or not os.path.exists(path):
+        ep.log('gradient cover failed, using a flat one: %s' % r.stderr.strip()[-200:])
+        sh('ffmpeg', '-y', '-f', 'lavfi', '-i', 'color=c=%s:s=1000x1000' % c0,
+           '-frames:v', '1', path)
+    return path
+
+
+def make_track(path, title, artist, album, cover):
+    r = sh('ffmpeg', '-y',
+           '-f', 'lavfi', '-i', 'sine=frequency=440:duration=240',
+           '-i', cover,
+           '-map', '0:a', '-map', '1:v',
+           '-c:a', 'libmp3lame', '-b:a', '128k', '-c:v', 'mjpeg',
+           '-id3v2_version', '3',
+           '-metadata', 'title=%s' % title,
+           '-metadata', 'artist=%s' % artist,
+           '-metadata', 'album=%s' % album,
+           '-metadata:s:v', 'title=Album cover',
+           '-metadata:s:v', 'comment=Cover (front)',
+           path)
+    if r.returncode != 0:
+        raise SystemExit('ffmpeg failed for %s: %s' % (path, r.stderr.strip()[-400:]))
+
+
+def prepare_library():
+    covers = {
+        'cover1': make_cover('cover1', '0x2A1B4E', '0x6C3BF4'),
+        'cover2': make_cover('cover2', '0x0F2A3D', '0x1FB6C9'),
+    }
+    ep.adb('shell', 'mkdir', '-p', DEVICE_DIR)
+    for filename, title, artist, album, cover, freq in LIBRARY:
+        local = '/tmp/%s' % filename
+        make_track(local, title, artist, album, covers[cover])
+        ep.adb('push', local, '%s/%s' % (DEVICE_DIR, filename))
+        ep.adb('shell', 'am', 'broadcast', '-a',
+               'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+               '-d', 'file://%s/%s' % (DEVICE_DIR, filename))
+        ep.log('pushed %s (%s / %s)' % (filename, artist, title))
+
+
+def start_recording():
+    ep.adb('shell', 'svc', 'power', 'stayon', 'true')
+    ep.adb('shell', 'rm', '-f', '/sdcard/promo.mp4')
+    proc = subprocess.Popen(
+        ['adb', 'shell', 'screenrecord', '--size', '1080x2400', '--bit-rate', '8000000',
+         '--time-limit', '120', '/sdcard/promo.mp4'],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(3)
+    return proc
+
+
+def stop_recording(proc):
+    ep.adb('shell', 'sh', '-c', 'kill -INT $(pidof screenrecord)')
+    try:
+        proc.wait(timeout=40)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    time.sleep(2)
+    out = ep.adb('pull', '/sdcard/promo.mp4', VIDEO)
+    ep.log('pull recording: %s' % out.strip()[-120:])
+    size = os.path.getsize(VIDEO) if os.path.exists(VIDEO) else 0
+    ep.log('recording is %d bytes at %s' % (size, VIDEO))
+    return size
+
+
+def pause(seconds, why):
+    ep.log('hold %.1fs (%s)' % (seconds, why))
+    time.sleep(seconds)
+
+
+def slow_tap(want, wait, why, optional=False):
+    ok = ep.tap(want, wait=wait, optional=optional)
+    ep.log('%s -> %r' % (why, ok))
+    return ok
+
+
+def record_sequence():
+    """The shot list, in one take. Every pause is deliberate so the result does not flicker."""
+    ep.ensure_home()
+    pause(4, 'home, library already loaded')
+    ep.shot('p01-home')
+
+    ep.tap_bottom('library', wait=4)
+    pause(2, 'library tab settled')
+    ep.shot('p02-library')
+
+    slow_tap('artists', wait=4, why='artists tab')
+    pause(3, 'artist list settled')
+    ep.shot('p03-artists')
+
+    root = ep.ui()
+    names = [n for n in ep.nodes(root)
+             if n['clickable'] and n['area'] > 20000 and n['text'].strip()]
+    target = None
+    for name in names:
+        if 'نور' in name['text'] or 'ضياء' in name['text']:
+            target = name
+            break
+    if target is None:
+        ep.log('WARN: no artist row found, tapping the first large row')
+        rows = [n for n in names if ep.state['h'] * 0.2 < n['cy'] < ep.state['h'] * 0.8]
+        target = rows[0] if rows else None
+    if target is not None:
+        ep.tap_node(target, wait=5)
+        ep.log('opened artist %r' % target['text'])
+    pause(4, 'artist page settled')
+    ep.shot('p04-artist')
+
+    ep.swipe_up(1)
+    pause(3, 'artist page scrolled once, slowly')
+    ep.shot('p05-artist-scrolled')
+
+    rows = ep.wait_for_songs(timeout=20)
+    if rows:
+        ep.tap_node(rows[0], wait=5)
+        ep.log('played %r' % (rows[0]['text'] or rows[0]['desc']))
+    else:
+        ep.log('WARN: no song row to play')
+    pause(8, 'player sitting on the now playing state')
+    ep.shot('p06-playing')
+
+    ep.tap('settings', wait=5, optional=True)
+    pause(3, 'settings opened')
+    ep.shot('p07-settings')
+
+    if not slow_tap('appearance', wait=5, why='appearance category', optional=True):
+        ep.log('WARN: appearance not reachable, staying on settings')
+    pause(3, 'appearance settled')
+    ep.shot('p08-appearance')
+
+    slow_tap('app theme', wait=4, why='app theme row', optional=True)
+    pause(3, 'theme options settled')
+    ep.shot('p09-theme-options')
+
+    if not slow_tap('light theme', wait=5, why='switch to light theme', optional=True):
+        slow_tap('dark theme', wait=5, why='switch to dark theme', optional=True)
+    pause(6, 'new theme visible')
+    ep.shot('p10-theme-switched')
+
+
+def main():
+    ep.boot_wait()
+    prepare_library()
+    ep.log('rebooting so the boot media scan indexes the library')
+    ep.adb('reboot')
+    time.sleep(5)
+    ep.boot_wait()
+
+    if not ep.install():
+        ep.log('FAILED: could not install an APK')
+        return 1
+    ep.grant()
+    ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT))
+    time.sleep(12)
+    ep.run_wizard(shot_prefix=None)
+    ep.dismiss_dialogs()
+    ep.ensure_home()
+    pause(6, 'library settles after the wizard')
+
+    proc = start_recording()
+    try:
+        record_sequence()
+    finally:
+        size = stop_recording(proc)
+    if size <= 0:
+        ep.log('FAILED: no recording produced')
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        ep.log('EXCEPTION %r' % exc)
+        sys.exit(1)
