@@ -633,6 +633,36 @@ def main():
     adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
 
+    # In-app updater: install the deliberately older build over the current one, then drive the
+    # real check against the published release. Nothing is faked: the release exists, the installed
+    # version is genuinely older, and the download and the hash check run for real.
+    if os.path.exists('/tmp/bemo-older.apk'):
+        log('installing the older build for the update check')
+        adb('install', '-r', '-d', '/tmp/bemo-older.apk')
+        adb('shell', 'am', 'force-stop', state['pkg'])
+        time.sleep(2)
+        adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
+        time.sleep(12)
+        back_until_home()
+        shot('60-update-older-build-installed')
+        if tap('settings', wait=4, optional=True):
+            swipe_up(3)
+            if tap('updates', wait=4, optional=True) or tap('تحديث', wait=4, optional=True):
+                shot('61-update-check-screen')
+                if tap('check', wait=6, optional=True) or tap('تحقق', wait=6, optional=True):
+                    time.sleep(4)
+                    shot('62-update-newer-available')
+                    if tap('download', wait=8, optional=True) or tap('تنزيل', wait=8, optional=True):
+                        time.sleep(3)
+                        shot('63-update-downloading')
+                        time.sleep(12)
+                        shot('64-update-after-download')
+                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+                time.sleep(2)
+        back_until_home()
+    else:
+        log('WARN: no older build available, update check not exercised')
+
     # Any crash or ANR for the app shows up here even when a screen is only visited once.
     save('99-crash-buffer.txt', adb('logcat', '-d', '-b', 'crash'))
     save('99-events.txt', adb('logcat', '-d', '-b', 'events'))
