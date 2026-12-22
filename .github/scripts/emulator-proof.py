@@ -393,17 +393,34 @@ def main():
     # that is not the app's own notification so the frame shows the player alone.
     adb('shell', 'cmd', 'statusbar', 'expand-notifications')
     time.sleep(3)
-    for _ in range(5):
-        root = ui()
-        victims = [n for n in nodes(root)
-                   if 'android system' in (n['text'] + ' ' + n['desc']).lower()]
-        if not victims:
+    root = ui(tries=5)
+    save('11a-shade-dump.xml', ET.tostring(root, encoding='unicode')[:200000]
+         if isinstance(root, ET.Element) else str(root)[:200000])
+    # Clear the emulator's own notices ("Serial console enabled", keyboard) so the frame shows the
+    # player alone. The shade's Clear all button leaves ongoing media notifications in place, so
+    # our own notification survives it. Fall back to swiping individual rows.
+    cleared = False
+    for label in ('clear all', 'clear all notifications'):
+        node = find(label)
+        if node is not None:
+            tap_node(node, wait=3)
+            cleared = True
+            log('tapped Clear all in the shade')
             break
-        v = victims[0]
-        adb('shell', 'input', 'swipe', str(v['x1'] + 30), str(v['cy']),
-            str(state['w'] + 200), str(v['cy']), '250')
-        log('dismissed a system notification at y=%d' % v['cy'])
-        time.sleep(2)
+    if not cleared:
+        log('shade: no Clear all node in the dump, falling back to row swipes')
+        for _ in range(6):
+            root = ui()
+            rows = [n for n in nodes(root)
+                    if any(k in (n['text'] + ' ' + n['desc']).lower()
+                           for k in ('serial console', 'android system', 'keyboard'))]
+            if not rows:
+                break
+            v = rows[0]
+            adb('shell', 'input', 'swipe', str(v['x1'] + 30), str(v['cy']),
+                str(state['w'] + 200), str(v['cy']), '250')
+            log('dismissed a system notification at y=%d' % v['cy'])
+            time.sleep(2)
     shot('12-notification-shade')
     ids, report = channel_report()
     save('12a-channel.txt', '\n'.join(report) + '\n')
