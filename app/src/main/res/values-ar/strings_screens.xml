@@ -24,7 +24,7 @@
     <string name="licenses_cd_copy">نسخ نص الترخيص</string>
     <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">الكود المصدري</string>
-    <string name="about_maintainer_subtitle">الشخص الذي يقف وراء Bemo Play.</string>
+    <string name="about_maintainer_subtitle">القائمون على المشروع الأصلي.</string>
     <string name="about_maintainer_title">المشرف الرئيسي</string>
     <string name="about_project_subtitle">الكود المصدري والإصدارات ونقاط الدخول إلى المجتمع.</string>
     <string name="about_project_title">المشروع</string>
@@ -37,7 +37,7 @@
     <string name="about_support_chip_streaming">موسيقى مستضافة ذاتياً</string>
     <string name="about_support_cta">فتح المشكلات</string>
     <string name="about_support_eyebrow">الدعم</string>
-    <string name="about_tagline">مشغل موسيقى مفتوح المصدر تم بناؤه مع مجتمعه.</string>
+    <string name="about_tagline">موسيقى محلية أولاً، وبث من خادمك الخاص، وتصميم Material 3.</string>
     <string name="about_version_format">الإصدار v%1$s</string>
     <string name="accounts_unable_open_screen">تعذر فتح هذه الشاشة في الوقت الحالي.</string>
     <string name="action_copy">نسخ</string>
