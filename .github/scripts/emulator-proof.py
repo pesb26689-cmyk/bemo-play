@@ -500,6 +500,32 @@ def main():
     shot('33-large-about')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
 
+    # Arabic at 200%: RTL and a large font scale together, which is the hardest layout case.
+    adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'ar-EG')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
+    adb('shell', 'am', 'force-stop', state['pkg'])
+    time.sleep(2)
+    adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
+    time.sleep(14)
+    back_until_home()
+    shot('35-ar-large-home')
+    swipe_up(5)
+    time.sleep(1)
+    shot('35b-ar-large-home-scrolled-end')
+    tap('المكتبة', wait=5)
+    shot('36-ar-large-library')
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(2)
+    back_until_home()
+    tap('الإعدادات', wait=4)
+    shot('37-ar-large-settings')
+    swipe_up(3)
+    if not tap('حول', wait=4, optional=True):
+        tap('about', wait=4, optional=True)
+    shot('38-ar-large-about')
+    adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
+
     # Any crash or ANR for the app shows up here even when a screen is only visited once.
     save('99-crash-buffer.txt', adb('logcat', '-d', '-b', 'crash'))
     save('99-events.txt', adb('logcat', '-d', '-b', 'events'))
