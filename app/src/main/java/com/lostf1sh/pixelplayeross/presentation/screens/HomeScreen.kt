@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Card
@@ -998,7 +999,7 @@ fun YourMixHeader(
                 ),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.rounded_shuffle_24),
+                    imageVector = Icons.Rounded.Shuffle,
                     contentDescription = stringResource(R.string.cd_shuffle_play),
                     modifier = Modifier.size(24.dp),
                 )

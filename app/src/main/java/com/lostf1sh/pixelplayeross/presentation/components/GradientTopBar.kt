@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -177,7 +178,7 @@ fun HomeGradientTopBar(
                     onClick = onNavigationIconClick
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.rounded_settings_24),
+                        imageVector = Icons.Rounded.Settings,
                         contentDescription = stringResource(R.string.settings_top_bar_title)
                     )
                 }

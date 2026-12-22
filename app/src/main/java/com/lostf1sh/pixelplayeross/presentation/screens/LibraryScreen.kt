@@ -54,6 +54,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Edit
@@ -901,7 +904,7 @@ fun LibraryScreen(
                             }
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.rounded_settings_24),
+                                imageVector = Icons.Rounded.Settings,
                                 contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd)
                             )
                         }
@@ -3383,7 +3386,7 @@ fun FolderListItem(
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_folder),
+                imageVector = Icons.Rounded.Folder,
                 contentDescription = stringResource(R.string.presentation_batch_d_cd_folder),
                 modifier = Modifier
                     .size(48.dp)
@@ -3761,7 +3764,7 @@ fun ArtistListItem(
                             )
                         } else {
                             Icon(
-                                painter = painterResource(R.drawable.rounded_artist_24),
+                                imageVector = Icons.Rounded.Person,
                                 contentDescription = stringResource(R.string.presentation_batch_d_cd_artist),
                                 modifier = Modifier.padding(8.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
