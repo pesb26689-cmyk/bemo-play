@@ -268,15 +268,29 @@ def wizard_step():
     return None if n is None else (n['text'] or n['desc'])
 
 
-def ensure_home(max_presses=4):
-    """Return to Home, verified by the greeting line the reference layout shows."""
+def tap_bottom(want, wait=3.0):
+    """Tap the lowest on-screen match, which is the bottom navigation bar rather than a label."""
+    root = ui()
+    cands = [n for n in nodes(root) if want.lower() in (n['text'] + ' ' + n['desc']).lower()]
+    if not cands:
+        return False
+    n = max(cands, key=lambda c: c['cy'])
+    adb('shell', 'input', 'tap', str(n['cx']), str(n['cy']))
+    log('tap bottom %r at (%d,%d)' % (want, n['cx'], n['cy']))
+    time.sleep(wait)
+    return True
+
+
+def ensure_home(max_presses=3):
+    """Return to Home by way of the bottom bar, whatever screen or scroll position we are on."""
+    if tap_bottom('home'):
+        return True
     for _ in range(max_presses):
-        if has('hello, welcome'):
-            return True
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         time.sleep(2)
-    tap('home', wait=3, optional=True)
-    return has('hello, welcome')
+        if tap_bottom('home'):
+            return True
+    return False
 
 
 def back_until_home(max_presses=6):
@@ -345,35 +359,29 @@ def main():
         log('WARN: wizard did not report completion')
     time.sleep(4)
     shot('03-home')
-    # Home scrolled fully to the end: the last row must clear the bottom bar and show its own
-    # bottom edge, which is what proves the reserved padding is enough.
-    swipe_up(4)
-    time.sleep(1)
-    shot('03b-home-scrolled-end')
-
-    # Home's reference actions, exercised rather than assumed: each one is tapped and the
-    # screen it lands on is recorded, so the report can say what actually worked.
+    # Home's reference actions, exercised rather than assumed: each one is tapped and the screen
+    # it lands on is recorded, so the report can say what actually worked.
     if ensure_home():
         if tap('favorites', wait=4, optional=True):
             shot('03c-home-chip-favorites')
-            log('CHIP favorites -> library: %s' % (has('library') or has('liked')))
+            log('CHIP favorites -> library tab: %s' % (has('songs') or has('albums') or has('liked')))
             ensure_home()
         if tap('browse music', wait=4, optional=True):
             shot('03d-home-browse-music')
-            log('BROWSE MUSIC -> library: %s' % has('library'))
+            log('BROWSE MUSIC -> library: %s' % (has('songs') or has('albums')))
             ensure_home()
         if tap('create playlist', wait=3, optional=True):
             shot('03e-home-create-playlist')
-            log('CREATE PLAYLIST dialog shown: %s' % (has('playlist name') or has('create playlist')))
+            log('CREATE PLAYLIST dialog shown: %s' % has('playlist name'))
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
             time.sleep(2)
         if tap('import tracks', wait=4, optional=True):
             shot('03f-home-import-tracks')
-            log('IMPORT TRACKS picker shown: %s' % (has('audio') or has('recent') or has('browse')))
+            log('IMPORT TRACKS picker shown: %s' % (has('recent') or has('browse') or has('audio')))
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
             time.sleep(2)
         ensure_home()
-        if tap('sidebar', wait=3, optional=True) or tap('menu', wait=3, optional=True):
+        if tap('sidebar', wait=3, optional=True) or tap('open sidebar', wait=3, optional=True):
             shot('03g-home-drawer')
             if tap("what's new", wait=3, optional=True):
                 shot('03h-home-whats-new')
@@ -383,6 +391,12 @@ def main():
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
             time.sleep(2)
         ensure_home()
+
+    # Home scrolled fully to the end: the last row must clear the bottom bar and show its own
+    # bottom edge, which is what proves the reserved padding is enough.
+    swipe_up(4)
+    time.sleep(1)
+    shot('03b-home-scrolled-end')
 
     # Library, switched to the on-device source so the local songs show.
     tap('library', wait=5)
@@ -567,6 +581,25 @@ def main():
     if not tap('حول', wait=4, optional=True):
         tap('about', wait=4, optional=True)
     shot('38-ar-large-about')
+    adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
+
+    # The reference Home is the state a new user sees: no music yet. Remove the test tone, drop
+    # its media row and restart, then shoot the empty Home in English, Arabic and at 200%.
+    adb('shell', 'content', 'delete', '--uri', 'content://media/external/audio/media',
+        '--where', "_data LIKE '%BemoTestTrack%'")
+    adb('shell', 'rm', '-f', WAV_DEVICE)
+    for name, locale, scale in (('50-empty-home', 'en-US', '1.0'),
+                                ('51-empty-ar-home', 'ar-EG', '1.0'),
+                                ('52-empty-large-home', 'en-US', '2.0')):
+        adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', locale)
+        adb('shell', 'settings', 'put', 'system', 'font_scale', scale)
+        adb('shell', 'am', 'force-stop', state['pkg'])
+        time.sleep(2)
+        adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
+        time.sleep(14)
+        back_until_home()
+        shot(name)
     adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
 
