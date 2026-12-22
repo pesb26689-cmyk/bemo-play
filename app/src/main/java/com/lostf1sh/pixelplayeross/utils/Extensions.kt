@@ -22,14 +22,29 @@ fun Color.toHexString(): String {
  * removes stray control characters while keeping the original text when no adjustment
  * is necessary.
  */
+private val PERCENT_ESCAPE_SEQUENCE = Regex("%[0-9A-Fa-f]{2}")
+
 fun String?.normalizeMetadataText(): String? {
     if (this == null) return null
-    val trimmed = this.trim()
+    var trimmed = this.trim()
     if (trimmed.isEmpty()) return trimmed
+
+    // A file name reaches MediaStore verbatim, so an Arabic name often arrives percent-encoded
+    // ("%D8%A3%D8%BA%D9%86%D9%8A%D8%A9"). Decode it back to real text when it looks encoded.
+    // "+" is kept literal: URLDecoder would otherwise turn it into a space.
+    if (PERCENT_ESCAPE_SEQUENCE.containsMatchIn(trimmed)) {
+        trimmed = runCatching {
+            java.net.URLDecoder.decode(trimmed.replace("+", "%2B"), "UTF-8")
+        }.getOrDefault(trimmed).trim()
+    }
 
     val candidate = repairUtf8Mojibake(trimmed) ?: trimmed
 
-    val cleaned = candidate.replace("\u0000", "")
+    val cleaned = candidate.replace("\u0000", "").trim()
+
+    // MediaStore writes "<unknown>" when a tag is missing; treat it as no value so callers can
+    // fall back to the file name.
+    if (cleaned.equals("<unknown>", ignoreCase = true)) return ""
 
     return Normalizer.normalize(cleaned, Normalizer.Form.NFC)
 }

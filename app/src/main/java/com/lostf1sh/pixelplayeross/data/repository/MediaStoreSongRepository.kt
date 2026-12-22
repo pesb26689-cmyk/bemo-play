@@ -201,7 +201,13 @@ class MediaStoreSongRepository @Inject constructor(
                     )
 
                     val rawArtist = cursor.getString(artistCol).normalizeMetadataTextOrEmpty()
+                    // No usable title tag: the file name is the best name we have, decoded.
                     val rawTitle = cursor.getString(titleCol).normalizeMetadataTextOrEmpty()
+                        .ifBlank {
+                            path.substringAfterLast('/')
+                                .substringBeforeLast('.')
+                                .normalizeMetadataTextOrEmpty()
+                        }
 
                     val splitArtists = rawArtist.splitArtistsByDelimiters(artistDelimiters, wordDelimiters)
                     val allArtistNames = splitArtists.toMutableList()
