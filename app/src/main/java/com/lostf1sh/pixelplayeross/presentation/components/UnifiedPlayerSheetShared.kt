@@ -30,6 +30,9 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -114,6 +117,7 @@ internal fun MiniPlayerContentInternal(
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
+        val fontScale = LocalDensity.current.fontScale
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center
@@ -132,26 +136,46 @@ internal fun MiniPlayerContentInternal(
                 color = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.7f)
             )
 
-            AutoScrollingText(
-                text = when {
-                    isOutputConnecting -> stringResource(R.string.mini_player_connecting_device)
-                    isPreparingPlayback -> stringResource(R.string.mini_player_preparing_playback)
-                    else -> song.title
-                },
-                style = titleStyle,
-                gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
-                canScroll = canScroll
-            )
-            AutoScrollingText(
-                text = if (isPreparingPlayback) {
-                    stringResource(R.string.mini_player_loading_audio)
-                } else {
-                    song.displayArtist
-                },
-                style = artistStyle,
-                gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
-                canScroll = canScroll
-            )
+            val titleText = when {
+                isOutputConnecting -> stringResource(R.string.mini_player_connecting_device)
+                isPreparingPlayback -> stringResource(R.string.mini_player_preparing_playback)
+                else -> song.title
+            }
+            val artistText = if (isPreparingPlayback) {
+                stringResource(R.string.mini_player_loading_audio)
+            } else {
+                song.displayArtist
+            }
+            // The marquee lays the text out twice so it can loop, and at a large font scale the
+            // clip window shows both halves at once. Past that point one ellipsized line reads
+            // better and cannot overlap the transport controls.
+            if (canScroll && fontScale < 1.3f) {
+                AutoScrollingText(
+                    text = titleText,
+                    style = titleStyle,
+                    gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
+                    canScroll = canScroll
+                )
+                AutoScrollingText(
+                    text = artistText,
+                    style = artistStyle,
+                    gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
+                    canScroll = canScroll
+                )
+            } else {
+                Text(
+                    text = titleText,
+                    style = titleStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = artistText,
+                    style = artistStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Spacer(modifier = Modifier.width(8.dp))
 

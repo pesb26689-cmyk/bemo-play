@@ -334,6 +334,11 @@ def main():
         log('WARN: wizard did not report completion')
     time.sleep(4)
     shot('03-home')
+    # Home scrolled fully to the end: the last row must clear the bottom bar and show its own
+    # bottom edge, which is what proves the reserved padding is enough.
+    swipe_up(4)
+    time.sleep(1)
+    shot('03b-home-scrolled-end')
 
     # Library, switched to the on-device source so the local songs show.
     tap('library', wait=5)
@@ -460,6 +465,9 @@ def main():
     time.sleep(14)
     back_until_home()
     shot('20-ar-home')
+    swipe_up(4)
+    time.sleep(1)
+    shot('20b-ar-home-scrolled-end')
     tap('المكتبة', wait=5)
     shot('21-ar-library')
     tap('الإعدادات', wait=4)
@@ -479,6 +487,9 @@ def main():
     time.sleep(14)
     back_until_home()
     shot('30-large-home')
+    swipe_up(5)
+    time.sleep(1)
+    shot('30b-large-home-scrolled-end')
     tap('library', wait=5)
     shot('31-large-library')
     tap('settings', wait=4)
