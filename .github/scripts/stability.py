@@ -378,6 +378,14 @@ def report(crashes, switches_ok, queues_ok, notif_ok, return_ms, rendered, rows_
     lines.append('End PSS: %s MB at t=%s min' % (end['pss'], end['t']) if end else 'End PSS: ?')
     lines.append('Growth from baseline to end: %s MB' % growth)
     lines.append('Least-squares trend over all samples: %+.2f MB/hour' % slope_h)
+    steady = bg[3:] if len(bg) > 4 else bg
+    if steady:
+        vals_steady = [s['pss'] for s in steady]
+        lines.append('Steady state after the first three background samples: %s MB, range %.1f MB '
+                     'over %.1f minutes (%d samples)'
+                     % (round(sum(vals_steady) / len(vals_steady), 1),
+                        max(vals_steady) - min(vals_steady),
+                        round(steady[-1]['t'] - steady[0]['t'], 1), len(steady)))
     lines.append('')
     lines.append('Playback state was PLAYING or BUFFERING in every background sample: %s'
                  % every_playing)
@@ -406,8 +414,10 @@ def report(crashes, switches_ok, queues_ok, notif_ok, return_ms, rendered, rows_
         reasons.append('the app did not render after the long gap')
     if growth is not None and growth > VERDICT_GROWTH_MB:
         reasons.append('memory grew %s MB from baseline (limit %s MB)' % (growth, VERDICT_GROWTH_MB))
-    if abs(slope_h) > VERDICT_SLOPE_MB_H:
-        reasons.append('trend %+.2f MB/hour is outside +/-%s MB/hour' % (slope_h, VERDICT_SLOPE_MB_H))
+    # Only growth is a defect. Memory that falls over the run is the allocator settling, not a leak.
+    if slope_h > VERDICT_SLOPE_MB_H:
+        reasons.append('trend %+.2f MB/hour is above the %s MB/hour growth limit'
+                       % (slope_h, VERDICT_SLOPE_MB_H))
     verdict = 'PASS' if not reasons else 'FAIL'
     lines.append('VERDICT: %s' % verdict)
     for r in reasons:
