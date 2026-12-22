@@ -1168,7 +1168,8 @@ class MainActivity : ComponentActivity() {
                                     .padding(bottom = bottomBarPadding)
                                     .onSizeChanged {
                                         componentHeightPx = it.height
-                                        navBarMeasuredHeight = it.height
+                                        // Dp, not px: the reserved height is used by Dp modifiers.
+                                        navBarMeasuredHeight = with(density) { it.height.toDp() }
                                     }
                                     .graphicsLayer {
                                         val expansionHide = if (showPlayerContentArea) {
