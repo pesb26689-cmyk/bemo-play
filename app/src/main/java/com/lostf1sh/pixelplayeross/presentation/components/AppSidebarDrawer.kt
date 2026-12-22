@@ -350,8 +350,8 @@ private fun DrawerContent(
         )
 
         DrawerItem(
-            icon = painterResource(R.drawable.rounded_newspaper_24),
-            label = stringResource(R.string.presentation_batch_g_changelog_title),
+            icon = painterResource(R.drawable.round_newspaper_24),
+            label = stringResource(R.string.whats_new_title),
             selected = false,
             onClick = { onDestinationSelected(DrawerDestination.WhatsNew) }
         )

@@ -277,4 +277,5 @@
     <string name="home_discover_browse_music">تصفح الموسيقى</string>
     <string name="home_discover_create_playlist">إنشاء قائمة تشغيل</string>
     <string name="home_discover_import_tracks">استيراد المقاطع</string>
+    <string name="whats_new_title">ما الجديد</string>
 </resources>
