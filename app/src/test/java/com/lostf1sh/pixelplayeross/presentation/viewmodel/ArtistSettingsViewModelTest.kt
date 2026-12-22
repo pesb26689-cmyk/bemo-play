@@ -3,6 +3,8 @@ package com.lostf1sh.pixelplayeross.presentation.viewmodel
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.MainCoroutineExtension
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.model.StorageFilter
+import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.worker.SyncManager
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -31,9 +33,15 @@ class ArtistSettingsViewModelTest {
         every { groupByAlbumArtistFlow } returns flowOf(false)
         every { artistAlbumsCollapsedByDefaultFlow } returns albumsCollapsedByDefault
         every { artistSettingsRescanRequiredFlow } returns flowOf(false)
+        every { hiddenArtistIdsFlow } returns flowOf(emptySet())
+        every { artistCustomOrderFlow } returns flowOf(emptyList())
         coEvery { setArtistAlbumsCollapsedByDefault(any()) } answers {
             albumsCollapsedByDefault.value = firstArg()
         }
+    }
+
+    private val musicRepository = mockk<MusicRepository>(relaxed = true) {
+        every { getArtists(any<StorageFilter>()) } returns flowOf(emptyList())
     }
 
     private val syncManager = mockk<SyncManager>(relaxed = true) {
@@ -42,7 +50,7 @@ class ArtistSettingsViewModelTest {
 
     @Test
     fun `the start collapsed switch follows the stored preference`() {
-        val viewModel = ArtistSettingsViewModel(userPreferencesRepository, syncManager)
+        val viewModel = ArtistSettingsViewModel(userPreferencesRepository, musicRepository, syncManager)
         assertThat(viewModel.uiState.value.albumsCollapsedByDefault).isFalse()
 
         albumsCollapsedByDefault.value = true
@@ -52,7 +60,7 @@ class ArtistSettingsViewModelTest {
 
     @Test
     fun `turning the start collapsed switch on stores it`() {
-        val viewModel = ArtistSettingsViewModel(userPreferencesRepository, syncManager)
+        val viewModel = ArtistSettingsViewModel(userPreferencesRepository, musicRepository, syncManager)
 
         viewModel.setAlbumsCollapsedByDefault(true)
 
