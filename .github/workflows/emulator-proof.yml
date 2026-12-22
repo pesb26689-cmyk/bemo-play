@@ -31,17 +31,20 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
 
-      - name: Assemble release APK signed with the CI debug keystore
-        # Release is what the screenshots should show (no debug label, no [D] name). Signing with
-        # the throwaway CI keystore keeps this an installable proof build, never a shipping APK.
+      - name: Assemble release APK signed with a throwaway CI keystore
+        # Release is what the screenshots should show (no debug label, no [D] name). The keystore
+        # is generated per run and never leaves the runner, so this stays a proof build.
         continue-on-error: true
         run: |
+          keytool -genkeypair -keystore /tmp/ci-release.jks -storetype JKS -alias ci \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass cipassword -keypass cipassword -dname "CN=Bemo Play CI"
           ./gradlew --no-daemon --stacktrace :app:assembleRelease -Ppixelplayer.enableAbiSplits=false \
             -PAPP_VERSION_NAME=0.4.0 \
-            -Pandroid.injected.signing.store.file="$HOME/.android/debug.keystore" \
-            -Pandroid.injected.signing.store.password=android \
-            -Pandroid.injected.signing.key.alias=androiddebugkey \
-            -Pandroid.injected.signing.key.password=android
+            -Pandroid.injected.signing.store.file=/tmp/ci-release.jks \
+            -Pandroid.injected.signing.store.password=cipassword \
+            -Pandroid.injected.signing.key.alias=ci \
+            -Pandroid.injected.signing.key.password=cipassword
 
       - name: Enable KVM
         run: |
