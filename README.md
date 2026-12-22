@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  تطوير <strong>بلال محمد</strong> · Developed by <strong>Belal Mohamed</strong>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 11+">
   <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge" alt="GPLv3">
 </p>
@@ -44,6 +48,8 @@
 ---
 
 ## English
+
+**Bemo Play is developed by Belal Mohamed (بلال محمد).**
 
 ### What it is
 
