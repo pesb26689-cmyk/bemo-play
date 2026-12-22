@@ -285,6 +285,11 @@ fun HomeScreen(
     }.collectAsStateWithLifecycle(initialValue = false)
 
     val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
+    // Proportionate share of the screen for the Your Mix artwork, so a tall phone reads full
+    // between the Your Mix card and the DAILY MIX banner and a short one keeps the banner in view.
+    val screenHeightDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val collageHeight = (screenHeightDp * 0.30f).dp.coerceIn(200.dp, 360.dp)
+
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
@@ -446,14 +451,15 @@ fun HomeScreen(
             ) { innerPadding ->
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    // The floating bottom bar is drawn over the content area, so the list is
+                    // bounded above it: nothing is ever drawn behind the bar.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding()),
                     contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding(),
-                    // Reserve the bottom bar and the system navigation inset, so the last row of
-                    // the list can scroll clear of the bar and show its own bottom edge.
-                    bottom = paddingValuesParent.calculateBottomPadding()
-                            + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                            + 38.dp + bottomPadding
+                    // Room for the mini player plus a small gap, so the last row clears it too.
+                    bottom = bottomPadding + 16.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -562,7 +568,7 @@ fun HomeScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     songs = yourMixSongs,
                                     padding = 12.dp,
-                                    height = 200.dp,
+                                    height = collageHeight,
                                     pattern = activePattern,
                                     onSongLongClick = { song ->
                                         songForOptions = HomeSongOptions(
@@ -603,7 +609,7 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             songs = yourMixSongs,
                             padding = 14.dp,
-                            height = 230.dp,
+                            height = collageHeight,
                             pattern = activePattern,
                             onSongLongClick = { song ->
                                 songForOptions = HomeSongOptions(

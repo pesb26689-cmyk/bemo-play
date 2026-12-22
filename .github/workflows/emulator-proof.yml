@@ -31,20 +31,38 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
 
-      - name: Assemble release APK signed with a throwaway CI keystore
-        # Release is what the screenshots should show (no debug label, no [D] name). The keystore
-        # is generated per run and never leaves the runner, so this stays a proof build.
+      - name: Assemble the signed release APK
+        # Signs with the project's stable release key when the repository secrets are present, so
+        # one build installs over the previous one. Falls back to a per-run throwaway key only
+        # when the secrets are missing.
         continue-on-error: true
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -keystore /tmp/ci-release.jks -storetype JKS -alias ci \
-            -keyalg RSA -keysize 2048 -validity 3650 \
-            -storepass cipassword -keypass cipassword -dname "CN=Bemo Play CI"
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "signing with the project release key"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
+            STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_ALIAS="$ANDROID_KEY_ALIAS"
+            KEY_PASS="$ANDROID_KEY_PASSWORD"
+          else
+            echo "no release key in secrets; generating a throwaway key for this run"
+            keytool -genkeypair -keystore /tmp/release.jks -storetype JKS -alias ci \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass cipassword -keypass cipassword -dname "CN=Bemo Play CI"
+            STORE_PASS=cipassword
+            KEY_ALIAS=ci
+            KEY_PASS=cipassword
+          fi
           ./gradlew --no-daemon --stacktrace :app:assembleRelease -Ppixelplayer.enableAbiSplits=false \
             -PAPP_VERSION_NAME=0.4.0 \
-            -Pandroid.injected.signing.store.file=/tmp/ci-release.jks \
-            -Pandroid.injected.signing.store.password=cipassword \
-            -Pandroid.injected.signing.key.alias=ci \
-            -Pandroid.injected.signing.key.password=cipassword
+            -Pandroid.injected.signing.store.file=/tmp/release.jks \
+            -Pandroid.injected.signing.store.password="$STORE_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
 
       - name: Enable KVM
         run: |
