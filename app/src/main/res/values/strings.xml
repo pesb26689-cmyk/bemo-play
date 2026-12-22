@@ -326,4 +326,6 @@
     <string name="home_discover_import_tracks">Import Tracks</string>
     <string name="whats_new_title">What\'s new</string>
     <string name="updates_error_checksum">The downloaded file does not match the hash published with the release, so it was deleted and nothing was installed.</string>
+    <string name="about_check_updates_title">Check for updates</string>
+    <string name="about_check_updates_subtitle">Look for a newer version of Bemo Play</string>
 </resources>

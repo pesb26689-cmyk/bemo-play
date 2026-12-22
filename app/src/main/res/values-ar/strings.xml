@@ -279,4 +279,6 @@
     <string name="home_discover_import_tracks">استيراد المقاطع</string>
     <string name="whats_new_title">ما الجديد</string>
     <string name="updates_error_checksum">الملف الذي تم تنزيله لا يطابق البصمة المنشورة مع الإصدار، فتم حذفه ولم يُثبَّت شيء.</string>
+    <string name="about_check_updates_title">التحقق من التحديثات</string>
+    <string name="about_check_updates_subtitle">ابحث عن إصدار أحدث من بيمو بلاي</string>
 </resources>

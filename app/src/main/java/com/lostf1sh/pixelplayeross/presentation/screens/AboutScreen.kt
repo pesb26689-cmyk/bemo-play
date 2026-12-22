@@ -52,6 +52,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
@@ -169,6 +170,13 @@ fun AboutScreen(
     }
 
     val projectLinks = listOf(
+        ProjectLink(
+            id = "updates",
+            title = stringResource(R.string.about_check_updates_title),
+            subtitle = stringResource(R.string.about_check_updates_subtitle),
+            icon = rememberVectorPainter(Icons.Rounded.SystemUpdate),
+            onClick = { navController.navigateSafely(Screen.Updates.route) },
+        ),
         ProjectLink(
             id = "licenses",
             title = stringResource(R.string.about_licenses_title),
