@@ -29,6 +29,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -119,6 +126,8 @@ fun ArtistSettingsScreen(
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
+
+    var showArtistOrder by remember { mutableStateOf(false) }
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 64.dp + statusBarHeight
@@ -290,6 +299,26 @@ fun ArtistSettingsScreen(
                             }
                         )
 
+                        SettingsItem(
+                            title = stringResource(R.string.artist_order_title),
+                            subtitle = stringResource(R.string.artist_order_subtitle),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.ViewAgenda,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = stringResource(R.string.presentation_batch_g_artist_cd_configure),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            onClick = { showArtistOrder = true }
+                        )
+
                         SwitchSettingItem(
                             title = stringResource(R.string.presentation_batch_g_artist_extract_from_title),
                             subtitle = stringResource(R.string.presentation_batch_g_artist_extract_from_title_sub),
@@ -395,6 +424,140 @@ fun ArtistSettingsScreen(
             onBackClick = { navController.popBackStack() },
             expandedTitleStartPadding = 20.dp
         )
+    }
+
+    if (showArtistOrder) {
+        ArtistOrderSheet(
+            artists = uiState.artists,
+            hiddenArtistIds = uiState.hiddenArtistIds,
+            onMove = viewModel::moveArtist,
+            onHiddenChange = viewModel::setArtistHidden,
+            onResetOrder = viewModel::resetArtistOrder,
+            onDismiss = { showArtistOrder = false }
+        )
+    }
+}
+
+/**
+ * Order and hide artists. Each row can be moved up or down and switched off; both changes are
+ * saved as they happen, so leaving the sheet keeps them.
+ */
+@Composable
+private fun ArtistOrderSheet(
+    artists: List<com.lostf1sh.pixelplayeross.data.model.Artist>,
+    hiddenArtistIds: Set<Long>,
+    onMove: (Long, Boolean) -> Unit,
+    onHiddenChange: (Long, Boolean) -> Unit,
+    onResetOrder: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.artist_order_title),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            text = stringResource(R.string.artist_order_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.presentation_batch_g_artist_cd_configure)
+                        )
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    itemsIndexed(artists, key = { _, artist -> artist.id }) { index, artist ->
+                        ArtistOrderRow(
+                            artist = artist,
+                            isHidden = artist.id in hiddenArtistIds,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < artists.lastIndex,
+                            onMoveUp = { onMove(artist.id, true) },
+                            onMoveDown = { onMove(artist.id, false) },
+                            onHiddenChange = { hidden -> onHiddenChange(artist.id, hidden) }
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onResetOrder,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(stringResource(R.string.artist_order_reset))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistOrderRow(
+    artist: com.lostf1sh.pixelplayeross.data.model.Artist,
+    isHidden: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onHiddenChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = artist.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = stringResource(R.string.artist_order_move_up)
+                )
+            }
+            IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.artist_order_move_down)
+                )
+            }
+            Switch(
+                checked = !isHidden,
+                onCheckedChange = { visible -> onHiddenChange(!visible) }
+            )
+        }
     }
 }
 

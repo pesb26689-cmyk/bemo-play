@@ -333,4 +333,10 @@
     <string name="artist_crop_hint">Drag to move, pinch to zoom. The circle is what will be kept.</string>
     <string name="artist_crop_apply">Use this picture</string>
     <string name="artist_crop_cancel">Cancel</string>
+    <string name="artist_order_title">Order and hide artists</string>
+    <string name="artist_order_subtitle">Arrange the artists list and hide the ones you don&#8217;t want</string>
+    <string name="artist_order_hint">Use the arrows to move an artist. Switch one off to hide it.</string>
+    <string name="artist_order_move_up">Move up</string>
+    <string name="artist_order_move_down">Move down</string>
+    <string name="artist_order_reset">Reset to name order</string>
 </resources>

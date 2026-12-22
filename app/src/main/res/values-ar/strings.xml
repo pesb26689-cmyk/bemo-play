@@ -286,4 +286,10 @@
     <string name="artist_crop_hint">اسحب لتحريك الصورة، واقرّب بإصبعين. الدائرة هي ما سيُحفظ.</string>
     <string name="artist_crop_apply">استخدم هذه الصورة</string>
     <string name="artist_crop_cancel">إلغاء</string>
+    <string name="artist_order_title">ترتيب القرّاء وإخفاؤهم</string>
+    <string name="artist_order_subtitle">رتّب قائمة القرّاء وأخفِ من لا تريد ظهوره</string>
+    <string name="artist_order_hint">استخدم الأسهم لتحريك القارئ، وأطفئ المفتاح لإخفائه.</string>
+    <string name="artist_order_move_up">تحريك لأعلى</string>
+    <string name="artist_order_move_down">تحريك لأسفل</string>
+    <string name="artist_order_reset">العودة إلى ترتيب الاسم</string>
 </resources>

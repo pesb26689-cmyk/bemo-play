@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.GenreSongCountRow
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
+import com.lostf1sh.pixelplayeross.data.database.NO_HIDDEN_ARTIST_IDS
 import com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase
 import com.lostf1sh.pixelplayeross.data.database.SearchHistoryDao
 import com.lostf1sh.pixelplayeross.data.database.SearchHistoryEntity
@@ -248,7 +249,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): Flow<PagingData<Artist>> {
-        return combine(
+        val libraryConfig = combine(
             userPreferencesRepository.allowedDirectoriesFlow,
             userPreferencesRepository.blockedDirectoriesFlow,
             userPreferencesRepository.groupByAlbumArtistFlow,
@@ -256,7 +257,24 @@ class MusicRepositoryImpl @Inject constructor(
             artistImageRepository.folderArtworkRevision
         ) { allowedDirs, blockedDirs, groupByAlbumArtist, minTracks, _ ->
             ArtistListConfig(allowedDirs, blockedDirs, groupByAlbumArtist, minTracks)
-        }.flatMapLatest { (allowedDirs, blockedDirs, groupByAlbumArtist, minTracks) ->
+        }
+        return combine(
+            libraryConfig,
+            userPreferencesRepository.hiddenArtistIdsFlow,
+            userPreferencesRepository.artistCustomOrderFlow
+        ) { config, hiddenArtistIds, customArtistOrder ->
+            config.copy(
+                hiddenArtistIds = hiddenArtistIds,
+                customArtistOrder = customArtistOrder
+            )
+        }.flatMapLatest { config ->
+            val (allowedDirs, blockedDirs, groupByAlbumArtist, minTracks) = config
+            val hiddenArtistIds = config.hiddenArtistIds.toList().ifEmpty { NO_HIDDEN_ARTIST_IDS }
+            val customArtistOrder = if (config.customArtistOrder.isEmpty()) {
+                ""
+            } else {
+                "," + config.customArtistOrder.joinToString(",") + ","
+            }
             flow {
                 val (allowedParentDirs, applyDirectoryFilter) =
                     computeAllowedDirs(allowedDirs, blockedDirs)
@@ -270,7 +288,10 @@ class MusicRepositoryImpl @Inject constructor(
                                     applyDirectoryFilter = applyDirectoryFilter,
                                     filterMode = storageFilter.toFilterMode(),
                                     sortOrder = sortOption.storageKey,
-                                    minTracks = minTracks
+                                    minTracks = minTracks,
+                                    hiddenArtistIds = hiddenArtistIds,
+                                    hiddenArtistCount = hiddenArtistIds.size,
+                                    customArtistOrder = customArtistOrder
                                 )
                             } else {
                                 musicDao.getArtistsPaginated(
@@ -278,7 +299,10 @@ class MusicRepositoryImpl @Inject constructor(
                                     applyDirectoryFilter = applyDirectoryFilter,
                                     filterMode = storageFilter.toFilterMode(),
                                     sortOrder = sortOption.storageKey,
-                                    minTracks = minTracks
+                                    minTracks = minTracks,
+                                    hiddenArtistIds = hiddenArtistIds,
+                                    hiddenArtistCount = hiddenArtistIds.size,
+                                    customArtistOrder = customArtistOrder
                                 )
                             }
                         }
@@ -376,7 +400,9 @@ class MusicRepositoryImpl @Inject constructor(
         val allowedDirs: Set<String>,
         val blockedDirs: Set<String>,
         val groupByAlbumArtist: Boolean,
-        val minTracks: Int
+        val minTracks: Int,
+        val hiddenArtistIds: Set<Long> = emptySet(),
+        val customArtistOrder: List<Long> = emptyList()
     )
 
     override suspend fun getArtistsPage(
@@ -387,6 +413,13 @@ class MusicRepositoryImpl @Inject constructor(
     ): List<Artist> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
         val minTracks = userPreferencesRepository.minTracksPerArtistFlow.first()
+        val hiddenArtistIds = userPreferencesRepository.hiddenArtistIdsFlow.first()
+            .toList()
+            .ifEmpty { NO_HIDDEN_ARTIST_IDS }
+        val customArtistOrder = userPreferencesRepository.artistCustomOrderFlow.first()
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString(prefix = ",", postfix = ",")
+            ?: ""
         val pageQuery = if (userPreferencesRepository.groupByAlbumArtistFlow.first()) {
             musicDao::getArtistsPageByAlbumArtist
         } else {
@@ -399,7 +432,10 @@ class MusicRepositoryImpl @Inject constructor(
             sortOption.storageKey,
             limit,
             offset,
-            minTracks
+            minTracks,
+            hiddenArtistIds,
+            hiddenArtistIds.size,
+            customArtistOrder
         ).map { it.toArtist().withFolderArtwork() }
     }
 

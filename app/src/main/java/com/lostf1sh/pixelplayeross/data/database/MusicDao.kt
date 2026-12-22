@@ -136,6 +136,12 @@ private const val ALBUM_ARTIST_JOIN = """
     INNER JOIN artists ON artists.id = songs.album_artist_id
 """
 
+// Room expands an empty list to `IN ()`, which SQLite rejects, so a sentinel stands in for
+// "nothing hidden".
+internal val NO_HIDDEN_ARTIST_IDS: List<Long> = listOf(-1L)
+
+// The custom-order clauses sort the artists the user placed first, in their own order; anything
+// added to the library afterwards keeps its name order at the end.
 private const val LIBRARY_ARTISTS_FILTER_AND_ORDER = """
     WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
     AND (
@@ -149,9 +155,12 @@ private const val LIBRARY_ARTISTS_FILTER_AND_ORDER = """
             AND songs.source_type != 0
         )
     )
+    AND (:hiddenArtistCount = 0 OR artists.id NOT IN (:hiddenArtistIds))
     GROUP BY artists.id
     HAVING COUNT(DISTINCT songs.id) >= :minTracks
     ORDER BY
+        CASE WHEN :sortOrder = 'artist_custom' AND INSTR(:customArtistOrder, ',' || artists.id || ',') = 0 THEN 1 ELSE 0 END ASC,
+        CASE WHEN :sortOrder = 'artist_custom' THEN INSTR(:customArtistOrder, ',' || artists.id || ',') END ASC,
         CASE WHEN :sortOrder = 'artist_name_az' THEN artists.name END COLLATE NOCASE ASC,
         CASE WHEN :sortOrder = 'artist_name_za' THEN artists.name END COLLATE NOCASE DESC,
         CASE WHEN :sortOrder = 'artist_num_songs_desc' THEN track_count END DESC,
@@ -1415,7 +1424,10 @@ interface MusicDao {
         applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
-        minTracks: Int = 1
+        minTracks: Int = 1,
+        hiddenArtistIds: List<Long> = NO_HIDDEN_ARTIST_IDS,
+        hiddenArtistCount: Int = 0,
+        customArtistOrder: String = ""
     ): PagingSource<Int, ArtistEntity>
 
     /**
@@ -1431,7 +1443,10 @@ interface MusicDao {
         applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
-        minTracks: Int = 1
+        minTracks: Int = 1,
+        hiddenArtistIds: List<Long> = NO_HIDDEN_ARTIST_IDS,
+        hiddenArtistCount: Int = 0,
+        customArtistOrder: String = ""
     ): PagingSource<Int, ArtistEntity>
 
     @Query(LIBRARY_ARTISTS_SELECT + TRACK_ARTIST_JOIN + LIBRARY_ARTISTS_FILTER_AND_ORDER + " LIMIT :limit OFFSET :offset")
@@ -1442,7 +1457,10 @@ interface MusicDao {
         sortOrder: String,
         limit: Int,
         offset: Int,
-        minTracks: Int = 1
+        minTracks: Int = 1,
+        hiddenArtistIds: List<Long> = NO_HIDDEN_ARTIST_IDS,
+        hiddenArtistCount: Int = 0,
+        customArtistOrder: String = ""
     ): List<ArtistEntity>
 
     @Query(LIBRARY_ARTISTS_SELECT + ALBUM_ARTIST_JOIN + LIBRARY_ARTISTS_FILTER_AND_ORDER + " LIMIT :limit OFFSET :offset")
@@ -1453,7 +1471,10 @@ interface MusicDao {
         sortOrder: String,
         limit: Int,
         offset: Int,
-        minTracks: Int = 1
+        minTracks: Int = 1,
+        hiddenArtistIds: List<Long> = NO_HIDDEN_ARTIST_IDS,
+        hiddenArtistCount: Int = 0,
+        customArtistOrder: String = ""
     ): List<ArtistEntity>
 
     /**

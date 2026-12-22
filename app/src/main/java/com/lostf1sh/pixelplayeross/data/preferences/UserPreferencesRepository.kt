@@ -136,6 +136,8 @@ constructor(
         val SONGS_SORT_OPTION_MIGRATED = booleanPreferencesKey("songs_sort_option_migrated_v2")
         val ALBUMS_SORT_OPTION = stringPreferencesKey("albums_sort_option")
         val ARTISTS_SORT_OPTION = stringPreferencesKey("artists_sort_option")
+        val ARTIST_CUSTOM_ORDER = stringPreferencesKey("artist_custom_order_v1")
+        val HIDDEN_ARTIST_IDS = stringSetPreferencesKey("hidden_artist_ids_v1")
         val PLAYLISTS_SORT_OPTION = stringPreferencesKey("playlists_sort_option")
         val FOLDERS_SORT_OPTION = stringPreferencesKey("folders_sort_option")
         val FOLDER_SONGS_SORT_OPTION = stringPreferencesKey("folder_songs_sort_option")
@@ -1282,6 +1284,38 @@ constructor(
                         )
                         .storageKey
             }
+
+    /** The user's own artist order, as a comma-separated list of artist IDs. */
+    val artistCustomOrderFlow: Flow<List<Long>> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.ARTIST_CUSTOM_ORDER]
+                        ?.split(',')
+                        ?.mapNotNull { it.trim().toLongOrNull() }
+                        ?: emptyList()
+            }
+
+    /** Artists the user chose to keep out of the library list. */
+    val hiddenArtistIdsFlow: Flow<Set<Long>> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.HIDDEN_ARTIST_IDS]
+                        ?.mapNotNull { it.toLongOrNull() }
+                        ?.toSet()
+                        ?: emptySet()
+            }
+
+    suspend fun setArtistCustomOrder(artistIds: List<Long>) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.ARTIST_CUSTOM_ORDER] =
+                    artistIds.joinToString(",")
+        }
+    }
+
+    suspend fun setHiddenArtistIds(artistIds: Set<Long>) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HIDDEN_ARTIST_IDS] =
+                    artistIds.map { it.toString() }.toSet()
+        }
+    }
 
     val playlistsSortOptionFlow: Flow<String> =
             dataStore.data.map { preferences ->

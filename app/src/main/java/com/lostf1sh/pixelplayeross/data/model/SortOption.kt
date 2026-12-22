@@ -210,6 +210,14 @@ sealed class SortOption(
         methodKey = "artist_name",
         direction = SortDirection.Descending
     )
+    object ArtistCustom : SortOption(
+        storageKey = "artist_custom",
+        displayName = "Custom order",
+        methodLabel = "Custom order",
+        methodLabelRes = R.string.sort_method_custom_order,
+        methodKey = "artist_custom",
+        direction = SortDirection.Ascending
+    )
     object ArtistNumSongsDesc : SortOption(
         storageKey = "artist_num_songs_desc",
         displayName = "Number of Songs (Most)",
@@ -604,7 +612,8 @@ sealed class SortOption(
                 ArtistNameAZ,
                 ArtistNameZA,
                 ArtistNumSongsDesc,
-                ArtistNumSongsAsc
+                ArtistNumSongsAsc,
+                ArtistCustom
             )
         }
 

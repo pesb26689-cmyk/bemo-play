@@ -12,6 +12,7 @@
     <string name="sort_method_release_year">Release Year</string>
     <string name="sort_method_song_count">Song Count</string>
     <string name="sort_method_name">Name</string>
+    <string name="sort_method_custom_order">Custom order</string>
     <string name="sort_method_num_songs">Number of Songs</string>
     <string name="sort_method_date_created">Date Created</string>
     <string name="sort_method_date_liked">Date Liked</string>
