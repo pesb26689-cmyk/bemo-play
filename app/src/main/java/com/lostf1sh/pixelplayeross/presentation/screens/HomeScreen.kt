@@ -967,8 +967,12 @@ fun YourMixHeader(
             .padding(16.dp)
     ) {
         Column(
+            // Keep the headline inside the space the shuffle button leaves free. The button sits
+            // at the bottom end of the card, which is the left in RTL, and a long Arabic title
+            // used to run into it.
             modifier = Modifier
                 .align(Alignment.TopStart)
+                .fillMaxWidth(0.72f)
                 .padding(top = 48.dp, start = 12.dp)
         ) {
             Text(

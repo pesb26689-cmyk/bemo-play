@@ -219,7 +219,7 @@
     <string name="about_link_source_title">Source code</string>
     <string name="about_link_source_subtitle" translatable="false">github.com/pesb26689-cmyk/bemo-play</string>
     <string name="about_link_fdroid_title">Issues</string>
-    <string name="about_link_fdroid_subtitle">Available on the F-Droid catalog</string>
+    <string name="about_link_fdroid_subtitle">Available on GitHub</string>
     <string name="about_licenses_title">Licenses &amp; attribution</string>
     <string name="about_licenses_subtitle">Open-source libraries, fonts and bundled data</string>
     <string name="about_licenses_sheet_subtitle">Third-party software, fonts and data bundled with this app.</string>
@@ -244,11 +244,11 @@
     <string name="about_signal_open_source">Open source</string>
     <string name="about_signal_community_first">Community-first</string>
     <string name="about_signal_material3">Material 3 expressive</string>
-    <string name="about_support_eyebrow">GitHub Sponsors</string>
+    <string name="about_support_eyebrow">Support</string>
     <string name="about_support_title">Bemo Play is open source</string>
-    <string name="about_support_body">Help keep the FOSS edition maintained, reviewed, and tested for real Android devices.</string>
-    <string name="about_support_chip_foss">FOSS maintenance</string>
-    <string name="about_support_chip_ci">CI and releases</string>
+    <string name="about_support_body">Report a bug or ask for a feature on the project page. Bemo Play is built and released from its own repository.</string>
+    <string name="about_support_chip_foss">Open source</string>
+    <string name="about_support_chip_ci">Regular releases</string>
     <string name="about_support_chip_streaming">Self-hosted music</string>
     <string name="about_support_cta">Open issues</string>
     <string name="cd_open_github_profile">Open GitHub profile</string>

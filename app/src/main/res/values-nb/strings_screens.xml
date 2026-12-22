@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_contributions_format">%1$d bidrag.</string>
-    <string name="about_link_fdroid_subtitle">Tilgjengelig i F-Droid-katalogen</string>
+    <string name="about_link_fdroid_subtitle">Tilgjengelig i GitHub-katalogen</string>
     <string name="about_licenses_title">Lisenser og kreditering</string>
     <string name="about_licenses_subtitle">Biblioteker med åpen kildekode, skrifttyper og medfølgende data</string>
     <string name="about_licenses_sheet_subtitle">Tredjepartsprogramvare, skrifttyper og data som følger med denne appen.</string>
@@ -22,7 +22,7 @@
     <string name="licenses_toast_copied">Lisensteksten er kopiert til utklippstavlen</string>
     <string name="licenses_cd_close">Lukk</string>
     <string name="licenses_cd_copy">Kopier lisenstekst</string>
-    <string name="about_link_fdroid_title">F-Droid</string>
+    <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">Kildekode</string>
     <string name="about_maintainer_subtitle">Vedlikehold av FOSS-utgaven og den opprinnelige, ikke-FOSS-utgaven.</string>
     <string name="about_maintainer_title">Vedlikeholdere</string>

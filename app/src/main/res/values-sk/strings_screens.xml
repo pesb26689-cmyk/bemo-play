@@ -187,7 +187,7 @@
     <string name="about_project_title">Projekt</string>
     <string name="about_project_subtitle">Zdrojový kód, vydania a odkazy na komunitu.</string>
     <string name="about_link_source_title">Zdrojový kód</string>
-    <string name="about_link_fdroid_subtitle">Dostupné v katalógu F-Droid</string>
+    <string name="about_link_fdroid_subtitle">Dostupné v katalógu GitHub</string>
     <string name="about_licenses_title">Licencie a autorstvo</string>
     <string name="about_licenses_subtitle">Otvorené knižnice, písma a priložené údaje</string>
     <string name="about_licenses_sheet_subtitle">Softvér, písma a údaje od tretích strán, ktoré sú súčasťou aplikácie.</string>

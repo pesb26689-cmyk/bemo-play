@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_contributions_format">%1$d مساهمة</string>
-    <string name="about_link_fdroid_subtitle">متوفر في كتالوج F-Droid</string>
+    <string name="about_link_fdroid_subtitle">متوفر على GitHub</string>
     <string name="about_licenses_title">التراخيص والإسناد</string>
     <string name="about_licenses_subtitle">المكتبات مفتوحة المصدر والخطوط والبيانات المضمّنة</string>
     <string name="about_licenses_sheet_subtitle">برامج الجهات الخارجية والخطوط والبيانات المضمّنة في هذا التطبيق.</string>
@@ -22,7 +22,7 @@
     <string name="licenses_toast_copied">تم نسخ نص الترخيص إلى الحافظة</string>
     <string name="licenses_cd_close">إغلاق</string>
     <string name="licenses_cd_copy">نسخ نص الترخيص</string>
-    <string name="about_link_fdroid_title">F-Droid</string>
+    <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">الكود المصدري</string>
     <string name="about_maintainer_subtitle">الشخص الذي يقف وراء Bemo Play.</string>
     <string name="about_maintainer_title">المشرف الرئيسي</string>
@@ -31,12 +31,12 @@
     <string name="about_signal_community_first">المجتمع أولاً</string>
     <string name="about_signal_material3">تصميم Material 3 معبر</string>
     <string name="about_signal_open_source">مفتوح المصدر</string>
-    <string name="about_support_body">ساعد في استمرار صيانة نسخة FOSS ومراجعتها واختبارها على أجهزة أندرويد حقيقية.</string>
-    <string name="about_support_chip_ci">التكامل المستمر والإصدارات</string>
-    <string name="about_support_chip_foss">صيانة نسخة FOSS</string>
+    <string name="about_support_body">أبلغ عن مشكلة أو اطلب ميزة من صفحة المشروع. يُبنى Bemo Play ويُصدر من مستودعه الخاص.</string>
+    <string name="about_support_chip_ci">إصدارات منتظمة</string>
+    <string name="about_support_chip_foss">مفتوح المصدر</string>
     <string name="about_support_chip_streaming">موسيقى مستضافة ذاتياً</string>
     <string name="about_support_cta">ادعمنا على GitHub</string>
-    <string name="about_support_eyebrow">GitHub Sponsors</string>
+    <string name="about_support_eyebrow">الدعم</string>
     <string name="about_tagline">مشغل موسيقى مفتوح المصدر تم بناؤه مع مجتمعه.</string>
     <string name="about_version_format">الإصدار v%1$s</string>
     <string name="accounts_unable_open_screen">تعذر فتح هذه الشاشة في الوقت الحالي.</string>

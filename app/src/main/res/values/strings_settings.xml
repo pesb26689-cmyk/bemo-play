@@ -395,13 +395,13 @@
     <string name="updates_action_switch">How to switch</string>
     <string name="updates_action_dismiss">Dismiss</string>
     <string name="updates_switch_dialog_title">Reinstall required</string>
-    <string name="updates_switch_dialog_body">Stable builds come from F-Droid and alpha builds from GitHub. They are signed with different keys, so Android can\'t update one with the other. Uninstalling deletes the app\'s data, so back up first.</string>
+    <string name="updates_switch_dialog_body">Stable and alpha builds are both published on GitHub. They can be signed with different keys, so Android can\'t update one with the other. Uninstalling deletes the app\'s data, so back up first.</string>
     <string name="updates_switch_step_backup">1. Create a backup and save the file outside the app.</string>
-    <string name="updates_switch_step_download_stable">2. Install F-Droid if you don\'t have it, and open Bemo Play there.</string>
+    <string name="updates_switch_step_download_stable">2. Download the stable build from the releases page.</string>
     <string name="updates_switch_step_download_alpha">2. Download the %1$s APK.</string>
     <string name="updates_switch_step_uninstall">3. Uninstall this app, install the new build, and restore your backup.</string>
     <string name="updates_switch_action_backup">Back up</string>
-    <string name="updates_switch_action_open_fdroid">Open F-Droid page</string>
+    <string name="updates_switch_action_open_fdroid">Open releases page</string>
     <string name="updates_switch_action_download">Download APK</string>
     <string name="updates_switch_action_uninstall">Uninstall</string>
     <string name="updates_switch_action_close">Close</string>
