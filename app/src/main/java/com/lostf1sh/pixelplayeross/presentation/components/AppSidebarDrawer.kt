@@ -77,6 +77,7 @@ sealed class DrawerDestination(val route: String) {
     object Equalizer : DrawerDestination("equalizer")
     object Bookmarks : DrawerDestination("audio_bookmarks")
     object Settings : DrawerDestination("settings")
+    object WhatsNew : DrawerDestination("whats_new")
 }
 
 @Composable
@@ -346,6 +347,13 @@ private fun DrawerContent(
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        )
+
+        DrawerItem(
+            icon = painterResource(R.drawable.rounded_newspaper_24),
+            label = stringResource(R.string.presentation_batch_g_changelog_title),
+            selected = false,
+            onClick = { onDestinationSelected(DrawerDestination.WhatsNew) }
         )
 
         DrawerItem(

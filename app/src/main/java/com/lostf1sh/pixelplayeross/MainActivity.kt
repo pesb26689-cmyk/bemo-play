@@ -127,6 +127,8 @@ import com.lostf1sh.pixelplayeross.data.worker.SyncManager
 import com.lostf1sh.pixelplayeross.data.worker.SyncProgress
 import com.lostf1sh.pixelplayeross.presentation.components.AllFilesAccessDialog
 import com.lostf1sh.pixelplayeross.presentation.components.AppSidebarDrawer
+import com.lostf1sh.pixelplayeross.presentation.components.ChangelogBottomSheet
+import androidx.compose.material3.ModalBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.CrashReportDialog
 import com.lostf1sh.pixelplayeross.presentation.components.DismissUndoBar
 import com.lostf1sh.pixelplayeross.presentation.components.DrawerDestination
@@ -835,6 +837,8 @@ class MainActivity : ComponentActivity() {
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
+        // "What's new" lives in the drawer; the sheet is hosted with the drawer content below.
+        var showWhatsNewSheet by remember { mutableStateOf(false) }
 
         LaunchedEffect(userPreferencesRepository) {
             userPreferencesRepository.clearDeprecatedPlayerSheetPreference()
@@ -874,9 +878,15 @@ class MainActivity : ComponentActivity() {
                         DrawerDestination.Equalizer -> navController.navigateSafely(Screen.Equalizer.route)
                         DrawerDestination.Bookmarks -> navController.navigateSafely(Screen.AudioBookmarks.route)
                         DrawerDestination.Settings -> navController.navigateSafely(Screen.Settings.route)
+                        DrawerDestination.WhatsNew -> showWhatsNewSheet = true
                     }
                 }
         ) {
+            if (showWhatsNewSheet) {
+                ModalBottomSheet(onDismissRequest = { showWhatsNewSheet = false }) {
+                    ChangelogBottomSheet()
+                }
+            }
             val railVisible = useNavigationRail && !shouldHideNavigationBar
             val animatedRailContentCornerRadius by animateDpAsState(
                 targetValue = if (railVisible) navBarCornerRadius.dp else 0.dp,
