@@ -562,7 +562,7 @@ fun HomeScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     songs = yourMixSongs,
                                     padding = 12.dp,
-                                    height = 290.dp,
+                                    height = 200.dp,
                                     pattern = activePattern,
                                     onSongLongClick = { song ->
                                         songForOptions = HomeSongOptions(
@@ -603,7 +603,7 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             songs = yourMixSongs,
                             padding = 14.dp,
-                            height = 400.dp,
+                            height = 230.dp,
                             pattern = activePattern,
                             onSongLongClick = { song ->
                                 songForOptions = HomeSongOptions(
@@ -977,7 +977,7 @@ fun YourMixHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.home_your_mix_title),
-                    style = MaterialTheme.typography.headlineMedium.copy(
+                    style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = RoundedSans,
                         fontWeight = FontWeight.Bold
                     ),

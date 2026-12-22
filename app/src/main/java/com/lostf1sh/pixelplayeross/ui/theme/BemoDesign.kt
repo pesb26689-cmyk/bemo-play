@@ -94,7 +94,7 @@ object BemoShapes {
 
 object BemoType {
     @Composable
-    fun cardTitle(): TextStyle = MaterialTheme.typography.headlineSmall.copy(
+    fun cardTitle(): TextStyle = MaterialTheme.typography.titleLarge.copy(
         fontFamily = RoundedSans,
         fontWeight = FontWeight.Bold,
         color = BemoPalette.TextPrimary,
@@ -109,7 +109,7 @@ object BemoType {
     )
 
     @Composable
-    fun bannerLabel(): TextStyle = MaterialTheme.typography.titleMedium.copy(
+    fun bannerLabel(): TextStyle = MaterialTheme.typography.titleSmall.copy(
         fontFamily = RoundedSans,
         fontWeight = FontWeight.ExtraBold,
         color = BemoPalette.BannerText,

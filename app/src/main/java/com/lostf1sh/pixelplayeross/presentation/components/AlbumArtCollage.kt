@@ -145,7 +145,7 @@ fun AlbumArtCollage(
                 Icon(
                     painter = painterResource(R.drawable.rounded_music_note_24),
                     contentDescription = null,
-                    modifier = Modifier.size(100.dp),
+                    modifier = Modifier.size(56.dp),
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                 )
             }
