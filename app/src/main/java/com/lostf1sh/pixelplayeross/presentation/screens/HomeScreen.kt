@@ -3,11 +3,33 @@ package com.lostf1sh.pixelplayeross.presentation.screens
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
+import android.media.MediaScannerConnection
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.provider.OpenableColumns
+import android.net.Uri
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.lostf1sh.pixelplayeross.data.model.LibraryTabId
+import com.lostf1sh.pixelplayeross.presentation.components.CreatePlaylistDialogRedesigned
+import com.lostf1sh.pixelplayeross.presentation.components.HomeDiscoverCard
+import com.lostf1sh.pixelplayeross.presentation.components.HomeFilter
+import com.lostf1sh.pixelplayeross.presentation.components.HomeFilterChipRow
+import com.lostf1sh.pixelplayeross.presentation.components.HomeGreetingRow
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
+import com.lostf1sh.pixelplayeross.ui.theme.BemoBackground
+import com.lostf1sh.pixelplayeross.ui.theme.BemoGlowCard
+import com.lostf1sh.pixelplayeross.ui.theme.BemoPalette
+import com.lostf1sh.pixelplayeross.ui.theme.BemoShapes
+import com.lostf1sh.pixelplayeross.ui.theme.BemoType
+import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
 
 import android.content.Intent
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -159,6 +181,7 @@ fun HomeScreen(
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     streamingLoginViewModel: StreamingProviderLoginViewModel = hiltViewModel(),
+    playlistViewModel: PlaylistViewModel = hiltViewModel(),
     onOpenSidebar: () -> Unit
 ) {
     val context = LocalContext.current
@@ -284,6 +307,8 @@ fun HomeScreen(
 
     var showOptionsBottomSheet by remember { mutableStateOf(false) }
     var showChangelogBottomSheet by remember { mutableStateOf(false) }
+    var selectedHomeFilter by rememberSaveable { mutableStateOf(HomeFilter.ALL) }
+    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showBetaInfoBottomSheet by remember { mutableStateOf(false) }
     var showStreamingProviderSheet by remember { mutableStateOf(false) }
     var songForOptions by remember { mutableStateOf<HomeSongOptions?>(null) }
@@ -291,6 +316,46 @@ fun HomeScreen(
     val betaSheetState = rememberModalSheetState()
     val scope = rememberCoroutineScope()
     LocalContext.current
+
+    // Import Tracks: copy the picked audio into the app's own Music/Imports folder, then ask the
+    // media scanner to index it and refresh the library, so the tracks land where every other
+    // song does. A file that fails to copy is skipped rather than pretended.
+    val importTracksLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            scope.launch {
+                val copiedPaths = withContext(Dispatchers.IO) {
+                    val destinationDirectory = java.io.File(
+                        context.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC),
+                        "Imports"
+                    )
+                    destinationDirectory.mkdirs()
+                    uris.mapNotNull { uri ->
+                        runCatching {
+                            val displayName = queryOpenableDisplayName(context, uri)
+                                ?: "imported-${System.currentTimeMillis()}"
+                            val destination = java.io.File(destinationDirectory, displayName)
+                            val copied = context.contentResolver.openInputStream(uri)?.use { input ->
+                                destination.outputStream().use { output -> input.copyTo(output) }
+                                true
+                            } ?: false
+                            if (copied) destination.absolutePath else null
+                        }.getOrNull()
+                    }
+                }
+                if (copiedPaths.isNotEmpty()) {
+                    MediaScannerConnection.scanFile(
+                        context,
+                        copiedPaths.toTypedArray(),
+                        null
+                    ) { _, _ ->
+                        settingsViewModel.refreshLibrary()
+                    }
+                }
+            }
+        }
+    }
 
     val homeStatsOverviewState by statsViewModel.homeOverviewState.collectAsStateWithLifecycle()
     val recapHomeCard by recapEntryViewModel.homeCard.collectAsStateWithLifecycle()
@@ -366,20 +431,29 @@ fun HomeScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        if (showCreatePlaylistDialog) {
+            CreatePlaylistDialogRedesigned(
+                onDismiss = { showCreatePlaylistDialog = false },
+                onCreate = { name ->
+                    playlistViewModel.createPlaylist(name = name)
+                    showCreatePlaylistDialog = false
+                }
+            )
+        }
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             topBar = {
                 HomeGradientTopBar(
-                    onNavigationIconClick = {
-                        navController.navigateSafely(Screen.Settings.route)
-                    },
-                    onMoreOptionsClick = {
-                        showChangelogBottomSheet = true
+                    onMenuClick = onOpenSidebar,
+                    onSearchClick = {
+                        navController.navigateSafely(Screen.Search.route)
                     },
                     onStreamingClick = {
-                          showStreamingProviderSheet = true
+                        showStreamingProviderSheet = true
                     },
-                    onMenuClick = onOpenSidebar,
+                    onSettingsClick = {
+                        navController.navigateSafely(Screen.Settings.route)
+                    },
                     isScrolled = isScrolledPastThreshold.value
                 )
             }
@@ -388,7 +462,7 @@ fun HomeScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
+                    .background(com.lostf1sh.pixelplayeross.ui.theme.bemoBackgroundBrush()),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding(),
                     // Reserve the bottom bar and the system navigation inset, so the last row of
@@ -397,8 +471,15 @@ fun HomeScreen(
                             + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             + 38.dp + bottomPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                item(
+                    key = "home_greeting",
+                    contentType = "home_greeting"
+                ) {
+                    HomeGreetingRow()
+                }
+
                 if (yourMixSongs.isEmpty()) {
                     item(
                         key = "your_mix_placeholder",
@@ -407,11 +488,15 @@ fun HomeScreen(
                         if (shouldShowYourMixLoadingPlaceholder) {
                             YourMixLoadingPlaceholder()
                         } else {
-                            YourMixEmptyPlaceholder(
-                                onRefresh = {
-                                    homePlaceholderRefreshGeneration++
-                                    settingsViewModel.refreshLibrary()
-                                    playerViewModel.forceUpdateDailyMix()
+                            HomeDiscoverCard(
+                                onBrowseMusic = {
+                                    navController.navigateSafely(Screen.Library.route)
+                                },
+                                onCreatePlaylist = {
+                                    showCreatePlaylistDialog = true
+                                },
+                                onImportTracks = {
+                                    importTracksLauncher.launch(arrayOf("audio/*"))
                                 }
                             )
                         }
@@ -524,6 +609,31 @@ fun HomeScreen(
                             }
                         )
                     }
+                }
+
+                item(
+                    key = "home_filters",
+                    contentType = "home_filters"
+                ) {
+                    HomeFilterChipRow(
+                        selected = selectedHomeFilter,
+                        onSelect = { filter ->
+                            selectedHomeFilter = filter
+                            // The chips open the matching library tab, so the filter does real work
+                            // instead of only changing its own fill.
+                            val targetTab = when (filter) {
+                                HomeFilter.ALL -> LibraryTabId.SONGS
+                                HomeFilter.PLAYLISTS -> LibraryTabId.PLAYLISTS
+                                HomeFilter.ALBUMS -> LibraryTabId.ALBUMS
+                                HomeFilter.ARTISTS -> LibraryTabId.ARTISTS
+                                HomeFilter.FAVORITES -> LibraryTabId.LIKED
+                            }
+                            val tabs = playerViewModel.libraryTabsFlow.value
+                            val tabIndex = tabs.indexOf(targetTab.storageKey)
+                            if (tabIndex >= 0) playerViewModel.onLibraryTabSelected(tabIndex)
+                            navController.navigateSafely(Screen.Library.route)
+                        }
+                    )
                 }
 
                 // Seasonal: December to mid-January, until dismissed for that year.
@@ -880,133 +990,65 @@ private fun YourMixLoadingPlaceholder() {
 }
 
 @Composable
-private fun YourMixEmptyPlaceholder(
-    onRefresh: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 256.dp)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Surface(
-                modifier = Modifier.size(76.dp),
-                shape = ShapeCache.expressiveHero,
-                color = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.MusicNote,
-                        contentDescription = null,
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.home_empty_placeholder_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = stringResource(R.string.home_empty_placeholder_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            FilledTonalButton(
-                onClick = onRefresh,
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTL = 22.dp,
-                    smoothnessAsPercentTR = 60,
-                    cornerRadiusBR = 22.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusBL = 22.dp,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusTR = 22.dp,
-                    smoothnessAsPercentBL = 60,
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.home_empty_placeholder_refresh))
-            }
-        }
-    }
-}
-
-@Composable
 fun YourMixHeader(
     song: String,
     isShuffleEnabled: Boolean = false,
     onPlayShuffled: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
-
-    Surface(
+    // The reference card: dark surface, faint purple glow bleeding in from the right edge,
+    // a large title, a smaller grey supporting line and a circular shuffle button.
+    BemoGlowCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = colors.surfaceContainerLow,
-        tonalElevation = 1.dp,
+            .padding(horizontal = 20.dp),
+        shape = BemoShapes.Card
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
+                .padding(start = 22.dp, end = 18.dp, top = 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The card grows with the text instead of holding a fixed height, so a 200% font
-            // scale or a long Arabic title wraps rather than clipping.
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.home_your_mix_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.onSurface,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = RoundedSans,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = BemoPalette.TextPrimary,
                 )
                 Text(
                     text = song,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    style = BemoType.supporting(),
+                    modifier = Modifier.padding(top = 6.dp),
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(16.dp))
 
-            FilledTonalIconButton(
-                onClick = onPlayShuffled,
-                modifier = Modifier.size(56.dp),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = if (isShuffleEnabled) colors.primary else colors.secondaryContainer,
-                    contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onSecondaryContainer,
-                ),
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(
+                        if (isShuffleEnabled) BemoPalette.Accent else BemoPalette.CardElevated
+                    )
+                    .border(
+                        1.dp,
+                        if (isShuffleEnabled) androidx.compose.ui.graphics.Color.Transparent else BemoPalette.CardBorder,
+                        androidx.compose.foundation.shape.CircleShape
+                    )
+                    .clickable(
+                        role = androidx.compose.ui.semantics.Role.Button,
+                        onClick = onPlayShuffled
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Shuffle,
                     contentDescription = stringResource(R.string.cd_shuffle_play),
+                    tint = BemoPalette.TextPrimary,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -1014,107 +1056,8 @@ fun YourMixHeader(
     }
 }
 
-@Composable
-fun SongListItemFavs(
-    modifier: Modifier = Modifier,
-    cardCorners: Dp = 12.dp,
-    title: String,
-    artist: String,
-    albumArtUrl: String?,
-    isPlaying: Boolean,
-    isCurrentSong: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val containerColor = if (isCurrentSong) colors.primaryContainer.copy(alpha = 0.46f) else colors.surfaceContainer
-    val contentColor = if (isCurrentSong) colors.primary else colors.onSurface
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(cardCorners),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(12.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier
-                    .weight(0.9f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SmartImage(
-                    model = albumArtUrl,
-                    contentDescription = stringResource(R.string.cd_album_art_for_title, title),
-                    contentScale = ContentScale.Crop,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = if (isCurrentSong) FontWeight.Bold else FontWeight.Normal,
-                        color = contentColor,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = artist, style = MaterialTheme.typography.bodyMedium,
-                        color = contentColor.copy(alpha = 0.7f),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Spacer(Modifier.width(16.dp))
-            if (isCurrentSong) {
-                PlayingEqIcon(
-                    modifier = Modifier
-                        .weight(0.1f)
-                        .padding(start = 8.dp)
-                        .size(width = 18.dp, height = 16.dp),
-                    color = colors.primary,
-                    isPlaying = isPlaying
-                )
-            }
-        }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-fun SongListItemFavsWrapper(
-    song: Song,
-    playerViewModel: PlayerViewModel,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-
-    val isThisSongPlaying = remember(song.id, stablePlayerState.currentSong?.id, stablePlayerState.isPlaying) {
-        song.id == stablePlayerState.currentSong?.id
-    }
-
-    SongListItemFavs(
-        modifier = modifier,
-        cardCorners = 0.dp,
-        title = song.title,
-        artist = song.displayArtist,
-        albumArtUrl = song.albumArtUriString,
-        isPlaying = stablePlayerState.isPlaying,
-        isCurrentSong = song.id == stablePlayerState.currentSong?.id,
-        onClick = onClick
-    )
-}
 
 
-@OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberYourMixTitleStyle(compact: Boolean = false): TextStyle {
     return remember(compact) {
@@ -1137,4 +1080,19 @@ private fun rememberYourMixTitleStyle(compact: Boolean = false): TextStyle {
             lineHeight = if (compact) 52.sp else 62.sp
         )
     }.withInterfaceFont()
+}
+
+/** File name of a picked document, so an imported track keeps its own name. */
+private fun queryOpenableDisplayName(context: Context, uri: Uri): String? {
+    return runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0) cursor.getString(index) else null
+                } else {
+                    null
+                }
+            }
+    }.getOrNull()
 }

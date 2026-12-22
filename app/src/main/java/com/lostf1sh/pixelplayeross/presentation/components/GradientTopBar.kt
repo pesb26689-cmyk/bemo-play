@@ -27,6 +27,9 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import com.lostf1sh.pixelplayeross.ui.theme.BemoPlainIconButton
+import com.lostf1sh.pixelplayeross.ui.theme.BemoPalette
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -101,15 +104,13 @@ fun GenreGradientTopBar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeGradientTopBar(
-    onNavigationIconClick: () -> Unit,
-    onMoreOptionsClick: () -> Unit,
-    onStreamingClick: () -> Unit,
     onMenuClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onStreamingClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     isScrolled: Boolean = false,
 ) {
-    val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHighest
-
-    PixelPlayerStatusBarStyle(color = surfaceContainerHigh)
+    PixelPlayerStatusBarStyle(color = BemoPalette.Background)
 
     val animatedAlpha by animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
@@ -118,70 +119,42 @@ fun HomeGradientTopBar(
     )
 
     TopAppBar(
-        modifier = Modifier.background(surfaceContainerHigh.copy(alpha = animatedAlpha)),
+        modifier = Modifier.background(BemoPalette.Background.copy(alpha = animatedAlpha)),
         title = { },
         navigationIcon = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(start = 12.dp)
+                modifier = Modifier.padding(start = 10.dp)
             ) {
                 // Opens the app sidebar (shortcuts such as Listening Stats and Equalizer).
-                FilledIconButton(
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
+                BemoPlainIconButton(
+                    icon = Icons.Rounded.Menu,
+                    contentDescription = stringResource(R.string.sidebar_open),
                     onClick = onMenuClick
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Menu,
-                        contentDescription = stringResource(R.string.sidebar_open)
-                    )
-                }
+                )
             }
         },
         actions = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(end = 14.dp)
+                modifier = Modifier.padding(end = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                FilledIconButton(
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
+                BemoPlainIconButton(
+                    icon = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.search),
+                    onClick = onSearchClick
+                )
+                BemoPlainIconButton(
+                    icon = Icons.Rounded.Cloud,
+                    contentDescription = stringResource(R.string.presentation_batch_g_streaming_title),
                     onClick = onStreamingClick
-                ) {
-                    Icon(
-                          imageVector = Icons.Rounded.Cloud,
-                          contentDescription = stringResource(R.string.presentation_batch_g_streaming_title)
-                    )
-                }
-                FilledIconButton(
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    onClick = onMoreOptionsClick
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.round_newspaper_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_topbar_cd_changelog)
-                    )
-                }
-                FilledIconButton(
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    onClick = onNavigationIconClick
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = stringResource(R.string.settings_top_bar_title)
-                    )
-                }
+                )
+                BemoPlainIconButton(
+                    icon = Icons.Rounded.Settings,
+                    contentDescription = stringResource(R.string.settings_top_bar_title),
+                    onClick = onSettingsClick
+                )
             }
         },
         colors = topAppBarColors(

@@ -312,4 +312,16 @@
     <string name="musicbrainz_match_score">Match confidence: %1$d%%</string>
     <string name="musicbrainz_applied">MusicBrainz identifiers saved. Missing year and placeholder names were enriched.</string>
 
+    <!-- Bemo Play reference Home -->
+    <string name="home_reference_greeting">Hello, welcome!</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_playlists">Playlists</string>
+    <string name="home_filter_albums">Albums</string>
+    <string name="home_filter_artists">Artists</string>
+    <string name="home_filter_favorites">Favorites</string>
+    <string name="home_discover_title">Discover Your Music</string>
+    <string name="home_discover_body">Your favorite tracks, personalized mixes, and playlists will appear here.</string>
+    <string name="home_discover_browse_music">Browse Music</string>
+    <string name="home_discover_create_playlist">Create Playlist</string>
+    <string name="home_discover_import_tracks">Import Tracks</string>
 </resources>

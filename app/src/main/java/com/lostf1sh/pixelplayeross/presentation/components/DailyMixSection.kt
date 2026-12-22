@@ -5,6 +5,11 @@ import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.rounded.MusicNote
+import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
+import com.lostf1sh.pixelplayeross.ui.theme.BemoType
+import com.lostf1sh.pixelplayeross.ui.theme.BemoShapes
+import com.lostf1sh.pixelplayeross.ui.theme.BemoPalette
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -209,7 +214,7 @@ private fun DailyMixCard(
             cornerRadiusTL = cornerRadius,
             smoothnessAsPercentBR = 60
         ),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.elevatedCardElevation(0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -240,74 +245,53 @@ private fun DailyMixCard(
 
 @Composable
 fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
-    val titleStyle = rememberDailyMixTitleStyle()
-
-    fun shapeConditionalModifier(index: Int): Modifier {
-        if (index == 0){
-            return Modifier.size(50.dp).padding(top = 4.dp)
-        } else {
-            if (index == 1) {
-                return Modifier.size(44.dp).aspectRatio(1f).padding(bottom = 4.dp)
-            }
-            return Modifier.size(48.dp)
-        }
-    }
-
-    Box(
+    // The reference banner: full-width, rounded, pink-to-lavender-to-pale-blue gradient,
+    // dark bold label with a smaller line under it, and a dark circle with a note on the right.
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .padding(horizontal = 20.dp)
+            .clip(BemoShapes.Banner)
             .background(
-                brush = Brush.horizontalGradient(
+                Brush.horizontalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.tertiary
+                        BemoPalette.BannerPink,
+                        BemoPalette.BannerLavender,
+                        BemoPalette.BannerBlue
                     )
                 )
-            ),
-        contentAlignment = Alignment.CenterStart
+            )
+            .padding(start = 22.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.presentation_batch_g_daily_mix_heading),
+                style = BemoType.bannerLabel(),
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                modifier = Modifier.padding(top = 2.dp),
+                text = stringResource(R.string.presentation_batch_g_daily_mix_based_on_history),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = RoundedSans),
+                color = BemoPalette.BannerText.copy(alpha = 0.7f)
+            )
+        }
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 22.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Absolute.SpaceBetween
+                .padding(start = 12.dp)
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(BemoPalette.BannerText),
+            contentAlignment = Alignment.Center
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_daily_mix_heading),
-                    style = titleStyle,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-                Text(
-                    modifier = Modifier.padding(start = 1.dp),
-                    text = stringResource(R.string.presentation_batch_g_daily_mix_based_on_history),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                )
-            }
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy((-16).dp)
-            ) {
-                thumbnails.forEachIndexed { index, song ->
-                    val modifier = shapeConditionalModifier(index)
-                    Box(
-                        modifier = modifier
-                            .clip(threeShapeSwitch(index))
-                            .border(2.dp, MaterialTheme.colorScheme.surface, threeShapeSwitch(index))
-                    ) {
-                        SmartImage(
-                            model = song.albumArtUriString,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-            }
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = BemoPalette.BannerPink,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }

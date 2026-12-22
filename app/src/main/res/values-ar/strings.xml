@@ -265,4 +265,16 @@
     <string name="musicbrainz_applied">تم حفظ معرّفات MusicBrainz. تم استكمال السنة المفقودة والأسماء المؤقتة.</string>
     <string name="cloud_playlist_download">تنزيل قائمة التشغيل</string>
     <string name="notification_channel_music_name">تشغيل الموسيقى في Bemo Play</string>
+    <!-- Bemo Play reference Home -->
+    <string name="home_reference_greeting">مرحبًا، أهلًا بك!</string>
+    <string name="home_filter_all">الكل</string>
+    <string name="home_filter_playlists">قوائم التشغيل</string>
+    <string name="home_filter_albums">الألبومات</string>
+    <string name="home_filter_artists">الفنانون</string>
+    <string name="home_filter_favorites">المفضلة</string>
+    <string name="home_discover_title">اكتشف موسيقاك</string>
+    <string name="home_discover_body">ستظهر هنا أغانيك المفضلة ومزيجاتك المخصصة وقوائم التشغيل.</string>
+    <string name="home_discover_browse_music">تصفح الموسيقى</string>
+    <string name="home_discover_create_playlist">إنشاء قائمة تشغيل</string>
+    <string name="home_discover_import_tracks">استيراد المقاطع</string>
 </resources>

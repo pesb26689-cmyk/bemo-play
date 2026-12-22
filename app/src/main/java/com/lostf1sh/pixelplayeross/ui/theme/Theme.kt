@@ -80,22 +80,37 @@ fun PixelPlayerStatusBarStyle(
 }
 
 val DarkColorScheme = darkColorScheme(
-    primary = PixelPlayerPurplePrimary,
-    secondary = PixelPlayerPink,
-    tertiary = PixelPlayerOrange,
-    background = PixelPlayerPurpleDark,
-    surface = PixelPlayerSurface,
-    onPrimary = PixelPlayerWhite,
-    onSecondary = PixelPlayerWhite,
-    onTertiary = PixelPlayerWhite,
-    onBackground = PixelPlayerWhite,
-    onSurface = PixelPlayerLightPurple,
+    primary = BemoPalette.Accent,
+    onPrimary = BemoPalette.SelectedChipText,
+    primaryContainer = Color(0xFF2A2140),
+    onPrimaryContainer = BemoPalette.TextPrimary,
+    secondary = BemoPalette.AccentSoft,
+    onSecondary = BemoPalette.SelectedChipText,
+    secondaryContainer = Color(0xFF241C38),
+    onSecondaryContainer = BemoPalette.TextPrimary,
+    tertiary = BemoPalette.NeonCyan,
+    onTertiary = BemoPalette.SelectedChipText,
+    background = BemoPalette.Background,
+    onBackground = BemoPalette.TextPrimary,
+    surface = BemoPalette.Card,
+    onSurface = BemoPalette.TextPrimary,
+    surfaceVariant = BemoPalette.CardElevated,
+    onSurfaceVariant = BemoPalette.TextSecondary,
+    surfaceDim = BemoPalette.BackgroundBottom,
+    surfaceBright = Color(0xFF2C2540),
+    surfaceContainerLowest = BemoPalette.BackgroundBottom,
+    surfaceContainerLow = Color(0xFF110E19),
+    surfaceContainer = BemoPalette.Card,
+    surfaceContainerHigh = BemoPalette.CardElevated,
+    surfaceContainerHighest = Color(0xFF241E33),
+    outline = BemoPalette.Outline,
+    outlineVariant = BemoPalette.CardBorder,
     error = Color(0xFFFF5252),
-    onError = PixelPlayerWhite
+    onError = BemoPalette.TextPrimary
 )
 
 val LightColorScheme = lightColorScheme(
-    primary = LightPrimary,
+    primary = BemoPalette.Accent,
     onPrimary = PixelPlayerWhite,
     primaryContainer = LightPrimaryContainer,
     onPrimaryContainer = LightOnPrimaryContainer,
@@ -105,9 +120,9 @@ val LightColorScheme = lightColorScheme(
     onSecondaryContainer = PixelPlayerPink.copy(alpha = 0.85f),
     tertiary = PixelPlayerOrange,
     onTertiary = PixelPlayerBlack,
-    background = LightBackground,
+    background = Color(0xFFF7F4FD),
     onBackground = LightOnSurface,
-    surface = LightSurface,
+    surface = Color(0xFFFDFBFF),
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
@@ -174,13 +189,8 @@ fun PixelPlayerTheme(
         isAmoled -> remember(context, colorSchemePairOverride) {
             getAmoledColorScheme(context, colorSchemePairOverride)
         }
-        colorSchemePairOverride == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            try {
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } catch (e: Exception) {
-                if (darkTheme) DarkColorScheme else LightColorScheme
-            }
-        }
+        // The app's own palette is the product identity, so wallpaper-derived colors are no
+        // longer the default. An explicit palette preset still wins (handled above).
         colorSchemePairOverride != null -> {
             if (darkTheme) colorSchemePairOverride.dark else colorSchemePairOverride.light
         }
