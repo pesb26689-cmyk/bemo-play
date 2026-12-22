@@ -57,11 +57,17 @@ jobs:
             KEY_ALIAS=ci
             KEY_PASS=cipassword
           fi
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
-            -Pandroid.injected.signing.store.file=/tmp/release.jks \
-            -Pandroid.injected.signing.store.password="$STORE_PASS" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASS"
+          # The Gradle plugin portal occasionally fails to resolve on a cold runner; retry rather
+          # than losing the whole recording run to a network blip.
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
+              -Pandroid.injected.signing.store.file=/tmp/release.jks \
+              -Pandroid.injected.signing.store.password="$STORE_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASS" && break
+            echo "build attempt $attempt failed, retrying"
+            sleep 20
+          done
 
       - name: Enable KVM
         run: |
