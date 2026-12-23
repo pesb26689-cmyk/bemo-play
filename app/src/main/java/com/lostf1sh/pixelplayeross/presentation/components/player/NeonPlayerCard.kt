@@ -90,7 +90,15 @@ fun NeonPlayerCard(
                 .matchParentSize()
                 .padding(6.dp)
                 .clip(RoundedCornerShape(25.dp))
-                .background(edge.copy(alpha = 0.45f))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color(0x7335D6FF),
+                            Color(0x737B5BFF),
+                            Color(0x73FF4FD8)
+                        )
+                    )
+                )
         )
         Box(
             modifier = Modifier
