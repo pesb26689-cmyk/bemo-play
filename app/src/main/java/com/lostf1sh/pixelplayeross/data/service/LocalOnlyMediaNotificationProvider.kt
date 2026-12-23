@@ -1,18 +1,17 @@
 package com.lostf1sh.pixelplayeross.data.service
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
-import androidx.media3.session.MediaButtonReceiver
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
@@ -21,12 +20,16 @@ import com.lostf1sh.pixelplayeross.MainActivity
 import com.lostf1sh.pixelplayeross.R
 
 /**
- * The playback notification, built here rather than delegated.
+ * The playback notification.
  *
- * Media3's stock layout puts a second, oversized play button beside the title on top of the action
- * row, which reads as a broken control cluster on a lock screen. This builds one flat row of three
- * equally sized transport controls, keeps the title and artist on their own lines, and shows no
- * artwork placeholder when there is nothing real to show.
+ * Since Android 11 the lock screen and the shade draw media notifications themselves, from the
+ * MediaSession: the card's shape, type and the large play button belong to System UI and a custom
+ * layout is not what appears there. What the app decides is the metadata (title, artist, artwork),
+ * which commands are offered, and the playback state behind the progress bar.
+ *
+ * So this builds the notification that feeds that card: previous and next only. A play/pause action
+ * used to be included as well, which is what put a second, smaller play button in the row under
+ * System UI's own primary one; the system control is the single play surface now.
  */
 @OptIn(UnstableApi::class)
 class LocalOnlyMediaNotificationProvider(
@@ -56,7 +59,6 @@ class LocalOnlyMediaNotificationProvider(
         val title = metadata.title?.toString()?.takeIf { it.isNotBlank() }
             ?: context.getString(R.string.notification_channel_music_name)
         val artist = metadata.artist?.toString()?.takeIf { it.isNotBlank() }
-        val isPlaying = player.isPlaying || player.playWhenReady
 
         val openApp = PendingIntent.getActivity(
             context,
@@ -67,36 +69,18 @@ class LocalOnlyMediaNotificationProvider(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Three controls, one size each: previous, play/pause, next. The compact view shows the
-        // same three, so the collapsed and expanded forms match.
-        val previous = NotificationCompat.Action(
-            R.drawable.rounded_skip_previous_24,
+        val previous = actionFactory.createMediaAction(
+            mediaSession,
+            IconCompat.createWithResource(context, R.drawable.rounded_skip_previous_24),
             context.getString(R.string.notification_action_previous),
-            MediaButtonReceiver.buildMediaButtonPendingIntent(
-                context,
-                android.support.v4.media.session.PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-            )
+            Player.COMMAND_SEEK_TO_PREVIOUS
         )
-        val playPause = NotificationCompat.Action(
-            if (isPlaying) R.drawable.rounded_pause_24 else R.drawable.rounded_play_arrow_24,
-            context.getString(
-                if (isPlaying) R.string.notification_action_pause else R.string.notification_action_play
-            ),
-            MediaButtonReceiver.buildMediaButtonPendingIntent(
-                context,
-                android.support.v4.media.session.PlaybackStateCompat.ACTION_PLAY_PAUSE
-            )
-        )
-        val next = NotificationCompat.Action(
-            R.drawable.rounded_skip_next_24,
+        val next = actionFactory.createMediaAction(
+            mediaSession,
+            IconCompat.createWithResource(context, R.drawable.rounded_skip_next_24),
             context.getString(R.string.notification_action_next),
-            MediaButtonReceiver.buildMediaButtonPendingIntent(
-                context,
-                android.support.v4.media.session.PlaybackStateCompat.ACTION_SKIP_TO_NEXT
-            )
+            Player.COMMAND_SEEK_TO_NEXT
         )
-
-        val probe = android.widget.RemoteViews(context.packageName, R.layout.notification_custom_probe)
 
         val builder = NotificationCompat.Builder(
             context,
@@ -110,25 +94,14 @@ class LocalOnlyMediaNotificationProvider(
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setSilent(true)
-            .setOngoing(isPlaying)
+            .setOngoing(player.isPlaying || player.playWhenReady)
             .addAction(previous)
-            .addAction(playPause)
             .addAction(next)
             .setStyle(
                 MediaStyleNotificationHelper.MediaStyle(mediaSession)
-                    .setShowActionsInCompactView(0, 1, 2)
+                    .setShowActionsInCompactView(0, 1)
             )
-            .setCustomContentView(probe)
-            .setCustomBigContentView(probe)
-
-        if (player.availableCommands.contains(Player.COMMAND_STOP)) {
-            builder.setDeleteIntent(
-                MediaButtonReceiver.buildMediaButtonPendingIntent(
-                    context,
-                    android.support.v4.media.session.PlaybackStateCompat.ACTION_STOP
-                )
-            )
-        }
+            .setDeleteIntent(actionFactory.createNotificationDismissalIntent(mediaSession))
 
         return MediaNotification(NOTIFICATION_ID, builder.build())
     }
