@@ -90,18 +90,42 @@ def play_row(rows, index):
     return name
 
 
-def open_player():
-    """Tap the mini player to open the full sheet, using the track title it shows."""
-    state, name, pos = ep.playback()
+def focus_is_app():
+    focus = [l for l in ep.adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
+    return bool(focus) and ep.state['pkg'] in focus[0]
+
+
+def ensure_app():
+    """Get back to the app without touching anything outside it."""
+    for _ in range(4):
+        if focus_is_app():
+            return True
+        ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(1)
+    return launch_app()
+
+
+def open_player(title):
+    """Tap the mini player, which sits just above the bottom bar and shows the track title."""
+    if not focus_is_app():
+        return False
     root = ep.ui()
-    candidates = [n for n in ep.nodes(root)
-                  if n['clickable'] and n['cy'] > ep.state['h'] * 0.78 and n['area'] > 8000]
-    if candidates:
-        ep.tap_node(max(candidates, key=lambda n: n['area']), wait=5)
-        ep.log('tapped the mini player area')
-        return True
-    ep.log('no mini player found')
-    return False
+    nodes = ep.nodes(root)
+    h = ep.state['h']
+    for node in nodes:
+        text = str(node.get('text', ''))
+        if title and text.strip() and text.strip() in title and node['cy'] > h * 0.75:
+            ep.tap_node(node, wait=5)
+            ep.log('tapped the mini player by its title')
+            return True
+    for node in nodes:
+        if node['clickable'] and h * 0.80 < node['cy'] < h * 0.93 and node['area'] > 20000:
+            ep.tap_node(node, wait=5)
+            ep.log('tapped the mini player band at y=%d' % node['cy'])
+            return True
+    ep.tap_xy(ep.state['w'] // 2, int(h * 0.88), wait=5)
+    ep.log('tapped the mini player position directly')
+    return True
 
 
 def main():
@@ -129,19 +153,20 @@ def main():
 
     for index, tag in ((0, 'tagged'), (1, 'untagged')):
         if index:
-            ep.ensure_home()
-            ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT))
-            time.sleep(4)
+            if not ensure_app():
+                ep.log('FAIL: left the app')
+                break
             rows = open_library()
             if not rows:
                 break
+        title = FILES[index][1].get('title') or FILES[index][0].replace('_', ' ')
         play_row(rows, index)
         time.sleep(3)
         ep.shot('01-playing-%s' % tag)
-        if open_player():
-            time.sleep(4)
+        if open_player(title):
+            time.sleep(5)
             ep.shot('02-player-card-%s' % tag)
-            time.sleep(2)
+            time.sleep(3)
             ep.shot('03-player-card-%s-settled' % tag)
             ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
             time.sleep(2)
