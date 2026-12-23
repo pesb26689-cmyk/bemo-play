@@ -61,11 +61,20 @@ def push_media():
 
 
 def lock_screen():
-    """Sleep and wake the device so the lock screen, not the app, is what the camera sees."""
+    """Sleep and wake the device so the lock screen, not the app, is what the camera sees.
+
+    Without this the emulator wakes straight back into the app and the capture is useless, so a
+    swipe lock screen is switched on first.
+    """
+    ep.adb('shell', 'settings', 'put', 'secure', 'lockscreen.disabled', '0')
+    ep.adb('shell', 'locksettings', 'set-disabled', 'false')
+    time.sleep(1)
     ep.adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP')
-    time.sleep(2)
-    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
     time.sleep(3)
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+    time.sleep(4)
+    focus = [l for l in ep.adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
+    ep.log('after wake, focus: %s' % (focus[0].strip() if focus else 'unknown'))
 
 
 def expand_shade():
@@ -96,6 +105,10 @@ def play_file(index):
 def capture(tag):
     lock_screen()
     ep.shot('%s-lock-collapsed' % tag)
+    # Unlock so the next pass can drive the app again.
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_MENU')
+    ep.adb('shell', 'input', 'swipe', '540', '1800', '540', '600', '300')
+    time.sleep(2)
     ep.adb('shell', 'cmd', 'statusbar', 'expand-notifications')
     time.sleep(3)
     ep.shot('%s-lock-expanded' % tag)
