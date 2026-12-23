@@ -193,25 +193,33 @@ def set_arabic_locale():
 
 
 def run_wizard_localized():
-    """The setup flow, driven by its own Arabic and English button labels."""
+    """The setup flow, driven by its Arabic and English labels, with a positional fallback."""
+    done_labels = ['المكتبة', 'الرئيسية', 'library', 'home']
     for i in range(40):
         ep.dismiss_dialogs()
-        if ep.has('إنهاء') or ep.has('finish'):
-            any_tap(['إنهاء', 'finish'], 3, 'wizard finish')
+        if any(ep.has(l) for l in done_labels):
             ep.log('wizard finished after %d iterations' % i)
             return True
-        if ep.has('التالي') or ep.has('next') or ep.has('تخطي') or ep.has('skip'):
-            any_tap(['التالي', 'next', 'تخطي', 'skip'], 3, 'wizard next')
-            continue
-        root = ep.ui()
-        bottom = [n for n in ep.nodes(root)
-                  if n['clickable'] and n['cy'] > ep.state['h'] * 0.78
-                  and n['area'] > 20000]
-        if bottom:
-            ep.tap_node(max(bottom, key=lambda n: n['cy']), wait=3)
-            ep.log('wizard: tapped the bottom action')
+        for labels, why in (
+            (['إنهاء', 'finish'], 'finish'),
+            (['التالي', 'next'], 'next'),
+            (['تخطي', 'skip'], 'skip'),
+            (['هيا بنا', "let's go", 'ابدأ', 'start', 'get started'], 'start'),
+        ):
+            if any(ep.has(l) for l in labels):
+                any_tap(labels, 3, 'wizard %s' % why)
+                break
         else:
-            time.sleep(2)
+            root = ep.ui()
+            bottom = [n for n in ep.nodes(root)
+                      if n['clickable'] and n['cy'] > ep.state['h'] * 0.72
+                      and n['area'] > 3000]
+            if bottom:
+                ep.tap_node(max(bottom, key=lambda n: n['cy']), wait=3)
+                ep.log('wizard: tapped the bottom action at y=%d' % bottom[-1]['cy'])
+            else:
+                ep.log('wizard: nothing to tap, waiting')
+                time.sleep(2)
     ep.log('WARN: wizard did not report completion')
     return False
 
@@ -253,7 +261,7 @@ def prepare_app_state():
     ep.log('placeholder names on screen: %d' % len(dirty))
     ep.shot('p00-artists-before-recording')
     # Type the query once, before recording, then leave the app on Home.
-    ep.tap('library', wait=4)
+    ep.tap('library', wait=4) if ep.tap('library', wait=4, optional=True) else ep.tap('المكتبة', wait=4, optional=True)
     if any_tap(['بحث', 'search'], 4, 'search field (pre-roll)'):
         ep.adb('shell', 'input', 'text', 'fatiha')
         time.sleep(3)
