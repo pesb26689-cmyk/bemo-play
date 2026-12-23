@@ -139,7 +139,7 @@ internal fun MiniPlayerContentInternal(
             val titleText = when {
                 isOutputConnecting -> stringResource(R.string.mini_player_connecting_device)
                 isPreparingPlayback -> stringResource(R.string.mini_player_preparing_playback)
-                else -> song.title
+                else -> song.displayTitle
             }
             val artistText = if (isPreparingPlayback) {
                 stringResource(R.string.mini_player_loading_audio)

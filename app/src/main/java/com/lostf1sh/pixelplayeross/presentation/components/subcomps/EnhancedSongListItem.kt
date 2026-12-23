@@ -392,14 +392,14 @@ fun EnhancedSongListItem(
                 ) {
                     if (isHighlighted && !isSelectionMode) {
                         AutoScrollingText(
-                            text = song.title,
+                            text = song.displayTitle,
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                             gradientEdgeColor = containerColor,
                         )
 
                     } else {
                         Text(
-                            text = song.title,
+                            text = song.displayTitle,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
