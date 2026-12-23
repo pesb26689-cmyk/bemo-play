@@ -192,13 +192,13 @@ def set_arabic_locale():
     ep.log('locale set to %s' % ep.adb('shell', 'getprop', 'persist.sys.locale').strip())
 
 
-def run_wizard_localized():
+def run_wizard_localized(max_iterations=60):
     """The setup flow, driven by its Arabic and English labels, with a positional fallback."""
     # The step counter ("الخطوة 7 من 11" / "Step 7 of 11") is the only reliable signal that the
     # wizard is still up: some wizard steps mention the library, so its label alone is not enough.
     step_labels = ['الخطوة', 'step ']
     done_labels = ['المكتبة', 'الرئيسية', 'library', 'home']
-    for i in range(60):
+    for i in range(max_iterations):
         ep.dismiss_dialogs()
         if any(ep.has(l) for l in step_labels):
             pass

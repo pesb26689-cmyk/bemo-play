@@ -163,9 +163,21 @@ def main():
     subprocess.run(['adb', 'shell', 'am', 'start', '-n',
                     '%s/com.lostf1sh.pixelplayeross.MainActivity' % ep.state['pkg']],
                    capture_output=True, text=True)
-    time.sleep(4)
+    time.sleep(8)
+    ep.shot('00-app-open')
+    focus = [l for l in ep.adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
+    say('focus after launch: %s' % (focus[0].strip() if focus else 'unknown'))
+    crash = ep.adb('logcat', '-d', '-b', 'crash')
+    if 'FATAL' in crash:
+        say('CRASH ON LAUNCH:\n%s' % crash[-1500:])
     promo = load('promo_capture', 'promo-capture.py')
-    promo.run_wizard_localized()
+    if not promo.run_wizard_localized(max_iterations=12):
+        ep.shot('00-wizard-stuck')
+        crash = ep.adb('logcat', '-d', '-b', 'crash')
+        say('wizard did not finish; crash log:\n%s' % (crash[-1500:] or 'empty'))
+        with open(os.path.join(OUT, 'report.txt'), 'w') as fh:
+            fh.write('\n'.join(REPORT) + '\n')
+        return 1
 
     if not play_file(0):
         fail('could not start playback')
