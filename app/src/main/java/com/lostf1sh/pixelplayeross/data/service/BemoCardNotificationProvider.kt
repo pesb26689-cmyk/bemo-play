@@ -120,6 +120,6 @@ class BemoCardNotificationProvider(
         private const val NOTIFICATION_ID = 1001
 
         /** Set to false to go back to the plain MediaStyle notification in one line. */
-        const val ENABLED = true
+        const val ENABLED = false
     }
 }

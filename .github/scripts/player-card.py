@@ -175,6 +175,11 @@ def main():
         if not start_playback():
             ep.log('shuffle-all did not start playback, falling back to tapping the first row')
             play_row(rows, index)
+            crash = ep.adb('logcat', '-d', '-b', 'crash')
+            if 'FATAL' in crash:
+                ep.log('CRASH WHILE STARTING PLAYBACK:\n%s' % crash[-2500:])
+                with open(os.path.join(OUT, 'crash.txt'), 'w') as fh:
+                    fh.write(crash[-6000:])
         time.sleep(3)
         ep.shot('01-playing-%s' % tag)
         if open_player(title):
