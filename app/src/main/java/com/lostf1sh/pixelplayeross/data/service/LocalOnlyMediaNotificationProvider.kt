@@ -96,6 +96,8 @@ class LocalOnlyMediaNotificationProvider(
             )
         )
 
+        val probe = android.widget.RemoteViews(context.packageName, R.layout.notification_custom_probe)
+
         val builder = NotificationCompat.Builder(
             context,
             context.getString(R.string.notification_channel_music_id)
@@ -116,6 +118,8 @@ class LocalOnlyMediaNotificationProvider(
                 MediaStyleNotificationHelper.MediaStyle(mediaSession)
                     .setShowActionsInCompactView(0, 1, 2)
             )
+            .setCustomContentView(probe)
+            .setCustomBigContentView(probe)
 
         if (player.availableCommands.contains(Player.COMMAND_STOP)) {
             builder.setDeleteIntent(

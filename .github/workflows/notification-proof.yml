@@ -1,0 +1,100 @@
+name: Notification proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Notification lock-screen proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMAN="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMAN" --licenses > /dev/null || true
+          "$SDKMAN" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+
+      - name: Install ffmpeg for the demo library
+        # The runner image does not ship ffmpeg, and the demo tracks need real tags and cover art.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -2
+
+      - name: Assemble the signed release APK
+        # The promo is recorded from the signed release build, not a debug one: no debug banner,
+        # no developer options, nothing a user would not see.
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
+            STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_ALIAS="$ANDROID_KEY_ALIAS"
+            KEY_PASS="$ANDROID_KEY_PASSWORD"
+          else
+            keytool -genkeypair -keystore /tmp/release.jks -storetype JKS -alias ci \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass cipassword -keypass cipassword -dname "CN=Bemo Play CI"
+            STORE_PASS=cipassword
+            KEY_ALIAS=ci
+            KEY_PASS=cipassword
+          fi
+          # The Gradle plugin portal occasionally fails to resolve on a cold runner; retry rather
+          # than losing the whole recording run to a network blip.
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
+              -Pandroid.injected.signing.store.file=/tmp/release.jks \
+              -Pandroid.injected.signing.store.password="$STORE_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASS" && break
+            echo "build attempt $attempt failed, retrying"
+            sleep 20
+          done
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+
+      - name: Drive playback and capture the lock screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          # Animations stay on: the recording is meant to look like the real app.
+          disable-animations: false
+          # Guest-side software GL: screenrecord on the host-side indirect renderer handed back a
+          # frozen splash surface instead of the app's own frames.
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader
+          script: bash .github/scripts/notification-proof.sh
+
+      - name: Upload the lock-screen shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notification-proof
+          path: /tmp/notification
+          if-no-files-found: warn
