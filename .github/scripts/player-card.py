@@ -82,6 +82,16 @@ def open_library():
     return ep.wait_for_songs()
 
 
+def start_playback():
+    """Start playback through the app's own shuffle-all action, which needs no list tap at all."""
+    ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT),
+           '-a', 'com.lostf1sh.pixelplayeross.ACTION_SHUFFLE_ALL')
+    time.sleep(8)
+    state, name, pos = ep.playback()
+    ep.log('after shuffle-all: %s %s pos=%s' % (state, name, pos))
+    return 'PLAYING' in str(state) or 'PLAYING' in str(name)
+
+
 def play_row(rows, index):
     row = rows[min(index, len(rows) - 1)]
     ep.tap_node(row, wait=6)
@@ -162,7 +172,9 @@ def main():
             if not rows:
                 break
         title = FILES[index][1].get('title') or FILES[index][0].replace('_', ' ')
-        play_row(rows, index)
+        if not start_playback():
+            ep.log('shuffle-all did not start playback, falling back to tapping the first row')
+            play_row(rows, index)
         time.sleep(3)
         ep.shot('01-playing-%s' % tag)
         if open_player(title):
