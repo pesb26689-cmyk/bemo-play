@@ -763,7 +763,13 @@ class MusicService : MediaSessionService() {
         ).also {
             it.setSmallIcon(R.drawable.ic_notification)
         }
-        setMediaNotificationProvider(localOnlyProvider)
+        setMediaNotificationProvider(
+            if (BemoCardNotificationProvider.ENABLED) {
+                BemoCardNotificationProvider(this)
+            } else {
+                localOnlyProvider
+            }
+        )
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
@@ -994,6 +1000,39 @@ class MusicService : MediaSessionService() {
             return
         }
         stopPlaybackAndUnload(reason = "task_removed")
+    }
+
+    /**
+     * The buttons in the custom card notification come back as service intents, so they are handled
+     * here against the same session the system media card would have driven.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            BemoCardActions.PLAY_PAUSE -> mediaSession?.player?.let { player ->
+                if (player.isPlaying) player.pause() else player.play()
+            }
+            BemoCardActions.PREVIOUS -> mediaSession?.player?.let { player ->
+                if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem()
+                else player.seekTo(0L)
+            }
+            BemoCardActions.NEXT -> mediaSession?.player?.let { player ->
+                if (player.hasNextMediaItem()) player.seekToNextMediaItem()
+            }
+            BemoCardActions.FAVORITE -> mediaSession?.let { session ->
+                val songId = session.player.currentMediaItem?.mediaId
+                if (songId != null) {
+                    setCurrentSongFavoriteState(
+                        session = session,
+                        targetFavoriteState = !favoriteSongIds.contains(songId)
+                    )
+                }
+            }
+            BemoCardActions.SHUFFLE -> mediaSession?.let { session ->
+                session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
+                refreshMediaSessionUi(session)
+            }
+        }
+        return super.onStartCommand(intent, flags, startId)
     }
 
     override fun onDestroy() {

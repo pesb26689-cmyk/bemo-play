@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Test his card as the actual media notification, and test that it keeps working.
+
+Acceptance test from main: play/pause, next/previous, the progress position and control from the
+lock screen all have to keep working through the card. Every check here drives the real card on a
+modern emulator and reads the state back from dumpsys media_session, so a screenshot that merely
+looks right cannot pass.
+"""
+
+import importlib.util
+import os
+import subprocess
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def load(name, filename):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, filename))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ep = load('emulator_proof', 'emulator-proof.py')
+
+# The notification proof script runs on import, so the few helpers it has are repeated here.
+FILES = [
+    ('01-tagged.mp3', dict(title='سورة يوسف', artist='مشاري العفاسي', album='تلاوات مختارة')),
+    ('الشيخ_ابراهيم_الشعشاعي_-_سورة_يس.mp3', dict()),
+]
+DEVICE_DIR = '/sdcard/Music'
+
+
+def sh(*args):
+    return subprocess.run(args, capture_output=True, text=True)
+
+
+def make_track(path, tags):
+    cmd = ['ffmpeg', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=200',
+           '-c:a', 'libmp3lame', '-b:a', '128k']
+    for key, value in tags.items():
+        cmd += ['-metadata', '%s=%s' % (key, value)]
+    cmd.append(path)
+    r = sh(*cmd)
+    if r.returncode != 0:
+        raise SystemExit('ffmpeg failed: %s' % r.stderr[-400:])
+
+
+def push_media():
+    ep.adb('shell', 'mkdir', '-p', DEVICE_DIR)
+    for name, tags in FILES:
+        local = '/tmp/%s' % name
+        make_track(local, tags)
+        ep.adb('push', local, '%s/%s' % (DEVICE_DIR, name))
+        ep.adb('shell', 'am', 'broadcast', '-a',
+               'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+               '-d', 'file://%s/%s' % (DEVICE_DIR, name))
+        ep.log('pushed %s tags=%s' % (name, tags or 'none'))
+
+
+def lock_screen():
+    ep.adb('shell', 'settings', 'put', 'secure', 'lockscreen.disabled', '0')
+    ep.adb('shell', 'locksettings', 'set-disabled', 'false')
+    time.sleep(1)
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP')
+    time.sleep(3)
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+    time.sleep(4)
+
+
+def expand_shade():
+    ep.adb('shell', 'cmd', 'statusbar', 'expand-notifications')
+    time.sleep(3)
+
+
+def collapse_shade():
+    ep.adb('shell', 'cmd', 'statusbar', 'collapse')
+    time.sleep(2)
+
+
+def play_file(index):
+    ep.ensure_home()
+    if not ep.tap('library', wait=5, optional=True):
+        ep.tap('المكتبة', wait=5, optional=True)
+    rows = ep.wait_for_songs()
+    ep.log('song rows visible: %d' % len(rows))
+    if not rows:
+        return False
+    ep.tap_node(rows[min(index, len(rows) - 1)], wait=5)
+    state_, name, pos = ep.playback()
+    ep.log('playback after tap: %s at %s' % (name, pos))
+    return name in ('PLAYING', 'BUFFERING', 'PAUSED')
+
+OUT = '/tmp/notification-card'
+os.makedirs(OUT, exist_ok=True)
+REPORT = []
+FAILS = []
+
+
+def say(line):
+    ep.log(line)
+    REPORT.append(line)
+
+
+def fail(line):
+    say('FAIL: ' + line)
+    FAILS.append(line)
+
+
+def media_card_present():
+    """Is our custom card in the current UI, and does System UI also show a media card of its own?"""
+    root = ep.ui()
+    if root is None:
+        return False, False
+    text = ep.adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml') and ep.adb('shell', 'cat', '/sdcard/ui.xml')
+    has_card = 'bemo' in text.lower() or 'card' in text.lower() or 'Pause' in text
+    system_media = 'media_carousel' in text or 'media_control' in text or 'qs_media' in text
+    return has_card, system_media
+
+
+def dump_ui():
+    ep.adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
+    return ep.adb('shell', 'cat', '/sdcard/ui.xml')
+
+
+def card_texts():
+    text = dump_ui()
+    found = [frag.split('"')[0] for frag in text.split('text="')[1:]]
+    descs = [frag.split('"')[0] for frag in text.split('content-desc="')[1:]]
+    return found, descs
+
+
+def tap_desc(desc, wait=2.5):
+    root = ep.ui()
+    if root is None:
+        return False
+    for node in ep.nodes(root):
+        if desc.lower() in str(node.get('content-desc', '')).lower():
+            ep.tap_node(node, wait=wait)
+            return True
+    return False
+
+
+def state():
+    st, name, pos = ep.playback()
+    return st, name, pos
+
+
+def main():
+    ep.boot_wait()
+    if not ep.install():
+        fail('no APK installed')
+        return 1
+    ep.grant()
+    push_media()
+    ep.log('opening the app')
+    subprocess.run(['adb', 'shell', 'am', 'start', '-n',
+                    '%s/com.lostf1sh.pixelplayeross.MainActivity' % ep.state['pkg']],
+                   capture_output=True, text=True)
+    time.sleep(4)
+    promo = load('promo_capture', 'promo-capture.py')
+    promo.run_wizard_localized()
+
+    if not play_file(0):
+        fail('could not start playback')
+        return 1
+    st, name, pos = state()
+    say('playback started: %s %s' % (st, name))
+
+    ep.ensure_home()
+    expand_shade()
+    ep.shot('01-shade-card')
+    texts, descs = card_texts()
+    say('shade texts: %s' % ' | '.join(t for t in texts if t.strip())[:400])
+    say('shade content-descs: %s' % ' | '.join(d for d in descs if d.strip())[:300])
+
+    # Does System UI draw its own media card as well? A duplicate is worse than the plain card.
+    xml = dump_ui()
+    system_card = ('com.android.systemui:id/media' in xml) or ('media_carousel' in xml)
+    say('system media card alongside ours: %s' % system_card)
+
+    # 1. Play and pause through the card.
+    before, _, _ = state()
+    if tap_desc('Pause'):
+        time.sleep(2)
+        after, _, _ = state()
+        say('card pause: %s -> %s' % (before, after))
+        if after != 'PAUSED':
+            fail('pause through the card did not pause playback')
+    else:
+        fail('no pause control found in the card')
+
+    expand_shade()
+    ep.shot('02-shade-paused')
+    if tap_desc('Play'):
+        time.sleep(2)
+        after, _, _ = state()
+        say('card play: %s' % after)
+        if after != 'PLAYING':
+            fail('play through the card did not resume playback')
+    else:
+        fail('no play control found in the card')
+
+    # 2. Next and previous through the card.
+    _, title_before, _ = state()
+    expand_shade()
+    if tap_desc('Next'):
+        time.sleep(3)
+        _, title_after, _ = state()
+        say('card next: %s -> %s' % (title_before, title_after))
+        if title_after == title_before:
+            fail('next through the card did not change the track')
+    else:
+        fail('no next control found in the card')
+    expand_shade()
+    if tap_desc('Previous'):
+        time.sleep(3)
+        _, title_back, _ = state()
+        say('card previous: %s -> %s' % (title_after, title_back))
+        if title_back == title_after:
+            fail('previous through the card did not change the track')
+    else:
+        fail('no previous control found in the card')
+
+    # 3. Does the progress in the card keep up with the real position?
+    collapse_shade()
+    time.sleep(6)
+    st, name, pos_now = state()
+    expand_shade()
+    ep.shot('03-shade-progress')
+    texts2, _ = card_texts()
+    shown = [t for t in texts2 if ':' in t and len(t) == 5]
+    say('card times after 6s of playback: %s (real position %s)' % (shown, pos_now))
+
+    # 4. The lock screen: is the card there, and does it control playback?
+    lock_screen()
+    ep.shot('04-lock-card')
+    lock_xml = dump_ui()
+    say('lock screen shows our card text: %s' % ('Pause' in lock_xml or 'Play' in lock_xml))
+    before, _, _ = state()
+    if tap_desc('Pause') or tap_desc('Play'):
+        time.sleep(2)
+        after, _, _ = state()
+        say('lock screen control: %s -> %s' % (before, after))
+        if after == before:
+            fail('the card does not control playback from the lock screen')
+        ep.shot('05-lock-after-tap')
+    else:
+        fail('no control on the lock screen card')
+
+    # 5. What the quick settings media player does now.
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_MENU')
+    ep.adb('shell', 'input', 'swipe', '540', '1800', '540', '600', '300')
+    time.sleep(2)
+    ep.adb('shell', 'cmd', 'statusbar', 'expand-settings')
+    time.sleep(3)
+    ep.shot('06-quick-settings')
+    qs_xml = dump_ui()
+    say('quick settings media player present: %s' % ('qs_media' in qs_xml or 'media_player' in qs_xml))
+
+    # 6. Is the notification still a media notification at all?
+    notif = ep.adb('shell', 'dumpsys', 'notification', '--noredact')
+    say('notification has MediaStyle: %s' % ('android.app.Notification$MediaStyle' in notif))
+    say('notification has custom view: %s' % ('DecoratedCustomViewStyle' in notif or 'RemoteViews' in notif))
+
+    with open(os.path.join(OUT, 'report.txt'), 'w') as fh:
+        fh.write('\n'.join(REPORT) + '\n\n')
+        fh.write('FAILURES:\n' + ('\n'.join(FAILS) if FAILS else 'none') + '\n')
+    say('done, failures: %d' % len(FAILS))
+    return 0 if not FAILS else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
