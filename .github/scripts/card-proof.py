@@ -163,8 +163,24 @@ def tap_desc(desc, wait=2.5):
     if root is None:
         return False
     for node in ep.nodes(root):
-        if desc.lower() in str(node.get('content-desc', '')).lower():
+        if desc.lower() in str(node.get('desc', '')).lower():
             ep.tap_node(node, wait=wait)
+            return True
+    return False
+
+
+def shade_open():
+    root = ep.ui()
+    if root is None:
+        return False
+    return any('collapse' in str(n.get('desc', '')).lower() for n in ep.nodes(root))
+
+
+def open_shade():
+    """Expand the shade and only report once it is really open."""
+    for _ in range(3):
+        open_shade()
+        if shade_open():
             return True
     return False
 
@@ -226,7 +242,9 @@ def main():
     say('playback started: %s %s' % (st, name))
 
     ep.ensure_home()
-    expand_shade()
+    if not open_shade():
+        fail('the notification shade would not open')
+    time.sleep(1)
     ep.shot('01-shade-card')
     texts, descs = card_texts()
     say('shade texts: %s' % ' | '.join(t for t in texts if t.strip())[:400])
@@ -248,7 +266,7 @@ def main():
     else:
         fail('no pause control found in the card')
 
-    expand_shade()
+    open_shade()
     ep.shot('02-shade-paused')
     if tap_play():
         time.sleep(2)
@@ -261,7 +279,7 @@ def main():
 
     # 2. Next and previous through the card.
     _, title_before, _ = state()
-    expand_shade()
+    open_shade()
     if tap_desc('Next'):
         time.sleep(3)
         _, title_after, _ = state()
@@ -270,7 +288,7 @@ def main():
             fail('next through the card did not change the track')
     else:
         fail('no next control found in the card')
-    expand_shade()
+    open_shade()
     if tap_desc('Previous'):
         time.sleep(3)
         _, title_back, _ = state()
@@ -284,7 +302,7 @@ def main():
     collapse_shade()
     time.sleep(6)
     st, name, pos_now = state()
-    expand_shade()
+    open_shade()
     ep.shot('03-shade-progress')
     texts2, _ = card_texts()
     shown = [t for t in texts2 if ':' in t and len(t) == 5]
@@ -292,9 +310,13 @@ def main():
 
     # 4. The lock screen: is the card there, and does it control playback?
     lock_screen()
+    time.sleep(8)
     ep.shot('04-lock-card')
     lock_xml = dump_ui()
-    say('lock screen shows our card text: %s' % ('Pause' in lock_xml or 'Play' in lock_xml))
+    on_lock = ('Bemo Play' in lock_xml) or ('سورة' in lock_xml) or ('Favourite' in lock_xml)
+    say('lock screen shows the card: %s' % on_lock)
+    if not on_lock:
+        ep.log('lock screen dump: %s' % lock_xml[:1500])
     before, _, _ = state()
     if tap_play():
         time.sleep(2)
