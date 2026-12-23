@@ -149,10 +149,12 @@ fun NeonPlayerCard(
                         modifier = Modifier.fillMaxSize(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // Kept inside the card's own top band so the emblem cannot run into the
+                        // progress row or the elapsed time below it.
                         NeonNoteEmblem(
                             modifier = Modifier
-                                .height(88.dp)
-                                .width(84.dp)
+                                .fillMaxHeight(0.82f)
+                                .aspectRatio(84f / 88f)
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(
@@ -197,6 +199,8 @@ fun NeonPlayerCard(
                         PlayBadge(onClick = onPlayPause)
                     }
                 }
+
+                Spacer(Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
