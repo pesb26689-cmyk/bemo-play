@@ -741,7 +741,26 @@ class MusicService : MediaSessionService() {
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
 
-        val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
+        val localOnlyProvider = LocalOnlyMediaNotificationProvider(
+            context = this,
+            onFavoriteToggle = {
+                mediaSession?.let { session ->
+                    val songId = session.player.currentMediaItem?.mediaId
+                    if (songId != null) {
+                        setCurrentSongFavoriteState(
+                            session = session,
+                            targetFavoriteState = !favoriteSongIds.contains(songId)
+                        )
+                    }
+                }
+            },
+            onShuffleToggle = {
+                mediaSession?.let { session ->
+                    session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
+                    refreshMediaSessionUi(session)
+                }
+            }
+        ).also {
             it.setSmallIcon(R.drawable.ic_notification)
         }
         setMediaNotificationProvider(localOnlyProvider)

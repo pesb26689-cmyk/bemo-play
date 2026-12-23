@@ -27,13 +27,16 @@ import com.lostf1sh.pixelplayeross.R
  * layout is not what appears there. What the app decides is the metadata (title, artist, artwork),
  * which commands are offered, and the playback state behind the progress bar.
  *
- * So this builds the notification that feeds that card: previous and next only. A play/pause action
- * used to be included as well, which is what put a second, smaller play button in the row under
- * System UI's own primary one; the system control is the single play surface now.
+ * So this builds the notification that feeds that card, with the actions in the order his design
+ * shows them: heart, previous, next, shuffle, with System UI's own play button in the middle. A
+ * play/pause action is deliberately not included; adding one put a second, smaller play button in
+ * the row under System UI's primary one, and the system control is the single play surface now.
  */
 @OptIn(UnstableApi::class)
 class LocalOnlyMediaNotificationProvider(
     private val context: Context,
+    private val onFavoriteToggle: () -> Unit = {},
+    private val onShuffleToggle: () -> Unit = {},
     private val delegate: DefaultMediaNotificationProvider =
         DefaultMediaNotificationProvider.Builder(context)
             .setChannelId(context.getString(R.string.notification_channel_music_id))
@@ -75,6 +78,20 @@ class LocalOnlyMediaNotificationProvider(
             context.getString(R.string.notification_action_previous),
             Player.COMMAND_SEEK_TO_PREVIOUS
         )
+        val favorite = actionFactory.createCustomAction(
+            mediaSession,
+            IconCompat.createWithResource(context, R.drawable.rounded_favorite_24),
+            context.getString(R.string.notification_action_favorite),
+            MusicNotificationProvider.CUSTOM_COMMAND_LIKE,
+            Bundle.EMPTY
+        )
+        val shuffle = actionFactory.createCustomAction(
+            mediaSession,
+            IconCompat.createWithResource(context, R.drawable.rounded_shuffle_24),
+            context.getString(R.string.notification_action_shuffle),
+            MusicNotificationProvider.CUSTOM_COMMAND_TOGGLE_SHUFFLE,
+            Bundle.EMPTY
+        )
         val next = actionFactory.createMediaAction(
             mediaSession,
             IconCompat.createWithResource(context, R.drawable.rounded_skip_next_24),
@@ -95,8 +112,10 @@ class LocalOnlyMediaNotificationProvider(
             .setShowWhen(false)
             .setSilent(true)
             .setOngoing(player.isPlaying || player.playWhenReady)
+            .addAction(favorite)
             .addAction(previous)
             .addAction(next)
+            .addAction(shuffle)
             .setStyle(
                 MediaStyleNotificationHelper.MediaStyle(mediaSession)
                     .setShowActionsInCompactView(0, 1)
@@ -110,7 +129,19 @@ class LocalOnlyMediaNotificationProvider(
         session: MediaSession,
         action: String,
         extras: Bundle,
-    ): Boolean = delegate.handleCustomCommand(session, action, extras)
+    ): Boolean {
+        when (action) {
+            MusicNotificationProvider.CUSTOM_COMMAND_LIKE -> {
+                onFavoriteToggle()
+                return true
+            }
+            MusicNotificationProvider.CUSTOM_COMMAND_TOGGLE_SHUFFLE -> {
+                onShuffleToggle()
+                return true
+            }
+        }
+        return delegate.handleCustomCommand(session, action, extras)
+    }
 
     override fun getNotificationChannelInfo(): MediaNotification.Provider.NotificationChannelInfo =
         delegate.getNotificationChannelInfo()
