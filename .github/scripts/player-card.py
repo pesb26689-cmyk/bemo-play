@@ -175,7 +175,17 @@ def main():
         if not start_playback():
             ep.log('shuffle-all did not start playback, falling back to tapping the first row')
             play_row(rows, index)
+            ep.adb('logcat', '-d', '-b', 'crash')
             crash = ep.adb('logcat', '-d', '-b', 'crash')
+            full = ep.adb('logcat', '-d', '-v', 'time')
+            with open(os.path.join(OUT, 'logcat.txt'), 'w') as fh:
+                fh.write(full)
+            mine = '\n'.join(l for l in full.splitlines()
+                             if 'bemoplay' in l or 'pixelplayeross' in l or 'FATAL' in l
+                             or 'AndroidRuntime' in l or 'MediaSessionService' in l
+                             or 'RemoteViews' in l)
+            with open(os.path.join(OUT, 'logcat-app.txt'), 'w') as fh:
+                fh.write(mine)
             if 'FATAL' in crash:
                 ep.log('CRASH WHILE STARTING PLAYBACK:\n%s' % crash[-2500:])
                 with open(os.path.join(OUT, 'crash.txt'), 'w') as fh:
