@@ -763,13 +763,7 @@ class MusicService : MediaSessionService() {
         ).also {
             it.setSmallIcon(R.drawable.ic_notification)
         }
-        setMediaNotificationProvider(
-            if (BemoCardNotificationProvider.ENABLED) {
-                BemoCardNotificationProvider(this)
-            } else {
-                localOnlyProvider
-            }
-        )
+        setMediaNotificationProvider(localOnlyProvider)
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)

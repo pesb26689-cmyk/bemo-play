@@ -2,6 +2,17 @@
 
 All notable changes to Bemo Play are documented here.
 
+## 0.5.2
+
+### Player
+
+- The player card is drawn to the design he sent: one rounded card with a cyan-to-magenta glowing edge over a deep blue field, the note emblem on the left, the title and artist stacked and right-aligned, the progress bar with a round thumb and the elapsed and total times at its ends, and five controls with the play in a glowing circle in the middle.
+
+### Notifications
+
+- The media notification shows the title and artist read from the file's tags, and falls back to the decoded file name, so a name with underscores no longer appears raw and "Unknown Artist" no longer appears at all.
+- One play control: the duplicate play/pause action in the notification's action row is gone, so System UI's own play button is the only one.
+
 ## 0.4.0
 
 ### Interface
