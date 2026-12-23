@@ -59,15 +59,23 @@ jobs:
           fi
           # The Gradle plugin portal occasionally fails to resolve on a cold runner; retry rather
           # than losing the whole recording run to a network blip.
+          ok=0
           for attempt in 1 2 3; do
-            ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
+            if ./gradlew --no-daemon --stacktrace :app:assembleRelease -Pbemo.enableAbiSplits=false \
               -Pandroid.injected.signing.store.file=/tmp/release.jks \
               -Pandroid.injected.signing.store.password="$STORE_PASS" \
               -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-              -Pandroid.injected.signing.key.password="$KEY_PASS" && break
+              -Pandroid.injected.signing.key.password="$KEY_PASS"; then
+              ok=1
+              break
+            fi
             echo "build attempt $attempt failed, retrying"
             sleep 20
           done
+          if [ "$ok" != "1" ]; then
+            echo "release build failed after 3 attempts"
+            exit 1
+          fi
 
       - name: Enable KVM
         run: |
