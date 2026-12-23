@@ -105,6 +105,16 @@ def ensure_app():
     return launch_app()
 
 
+def sheet_is_open():
+    """The player sheet covers the app's bottom tab bar, so the tabs disappearing means it opened."""
+    root = ep.ui()
+    if root is None:
+        return False
+    labels = {'home', 'search', 'library', 'الرئيسية', 'بحث', 'المكتبة'}
+    texts = {str(n.get('text', '')).strip().lower() for n in ep.nodes(root)}
+    return not (texts & labels)
+
+
 def open_player(title):
     """Tap the mini player, which sits just above the bottom bar and shows the track title."""
     if not focus_is_app():
@@ -164,7 +174,18 @@ def main():
         time.sleep(3)
         ep.shot('01-playing-%s' % tag)
         if open_player(title):
-            time.sleep(5)
+            time.sleep(4)
+            if not sheet_is_open():
+                ep.log('sheet did not open on the tap, dragging it up')
+                ep.adb('shell', 'input', 'swipe', str(ep.state['w'] // 2), str(int(ep.state['h'] * 0.90)),
+                       str(ep.state['w'] // 2), str(int(ep.state['h'] * 0.35)), '300')
+                time.sleep(3)
+            opened = sheet_is_open() and focus_is_app()
+            ep.log('player sheet open: %s' % opened)
+            if not opened:
+                ep.shot('02-player-sheet-failed-%s' % tag)
+                ep.log('FAIL: the player sheet did not open')
+                break
             ep.shot('02-player-card-%s' % tag)
             time.sleep(3)
             ep.shot('03-player-card-%s-settled' % tag)
