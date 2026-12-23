@@ -16,6 +16,12 @@ spec = importlib.util.spec_from_file_location('emulator_proof', os.path.join(HER
 ep = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ep)
 
+# The setup wizard is driven by the same routine the promo capture uses, which handles both
+# languages and treats the step counter as the only sign setup is still running.
+promo_spec = importlib.util.spec_from_file_location('promo_capture', os.path.join(HERE, 'promo-capture.py'))
+promo = importlib.util.module_from_spec(promo_spec)
+promo_spec.loader.exec_module(promo)
+
 OUT = '/tmp/notification'
 os.makedirs(OUT, exist_ok=True)
 DEVICE_DIR = '/sdcard/Music'
@@ -107,10 +113,16 @@ def main():
     if not ep.install():
         ep.log('FAILED: no APK installed')
         return 1
+    # The promo module loads its own handle on the same helpers; give it the installed package.
+    promo.ep.state.update(ep.state)
     ep.grant()
     ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT))
     time.sleep(12)
-    ep.run_wizard(shot_prefix=None)
+    promo.run_wizard_localized()
+    for _ in range(20):
+        if not (ep.has('الخطوة') or ep.has('step ')):
+            break
+        time.sleep(3)
     ep.dismiss_dialogs()
     ep.ensure_home()
 
