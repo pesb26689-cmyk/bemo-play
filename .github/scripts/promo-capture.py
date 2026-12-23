@@ -154,6 +154,19 @@ def check_capture():
         ep.log('CAPTURE WARNING: frames are identical, the capture is likely frozen')
 
 
+def ensure_app():
+    """Never let a stray BACK leave the take: if the app is not in front, bring it back."""
+    out = ep.adb('shell', 'dumpsys', 'window')
+    if ep.state['pkg'] and ep.state['pkg'] in out and 'mCurrentFocus' in out:
+        focus = [l for l in out.splitlines() if 'mCurrentFocus' in l]
+        if focus and ep.state['pkg'] in focus[0]:
+            return True
+    ep.log('WARN: app is not in front, relaunching it')
+    ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT))
+    time.sleep(6)
+    return False
+
+
 def home():
     """Back to Home whatever the UI language is."""
     return ep.tap_bottom('الرئيسية') or ep.tap_bottom('home')
@@ -247,8 +260,7 @@ def prepare_app_state():
         ep.shot('p00-search-prepared')
         ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         time.sleep(2)
-        ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-        time.sleep(2)
+        ensure_app()
     home()
     time.sleep(3)
 
@@ -325,6 +337,7 @@ def record_sequence():
     ep.shot('p06-playing')
     ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(2)
+    ensure_app()
 
     home()
     pause(1.5, 'home with the mini player')
