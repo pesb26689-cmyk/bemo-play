@@ -9,6 +9,7 @@ looks right cannot pass.
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import time
 
@@ -178,6 +179,16 @@ def state():
     return st, name, pos
 
 
+def copy_shots():
+    """ep.shot writes into its own folder; the artifact only picks up OUT."""
+    try:
+        for name in os.listdir(ep.SHOTS):
+            shutil.copy(os.path.join(ep.SHOTS, name), os.path.join(OUT, name))
+        ep.log('copied %d captures' % len(os.listdir(OUT)))
+    except Exception as exc:
+        ep.log('could not copy captures: %r' % exc)
+
+
 def main():
     ep.boot_wait()
     if not ep.install():
@@ -198,7 +209,7 @@ def main():
     if 'FATAL' in crash:
         say('CRASH ON LAUNCH:\n%s' % crash[-1500:])
     promo = load('promo_capture', 'promo-capture.py')
-    if not promo.run_wizard_localized(max_iterations=12):
+    if not promo.run_wizard_localized(max_iterations=25):
         ep.shot('00-wizard-stuck')
         crash = ep.adb('logcat', '-d', '-b', 'crash')
         say('wizard did not finish; crash log:\n%s' % (crash[-1500:] or 'empty'))
@@ -318,4 +329,7 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    finally:
+        copy_shots()
