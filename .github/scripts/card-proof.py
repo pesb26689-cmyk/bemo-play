@@ -69,6 +69,32 @@ def lock_screen():
     time.sleep(4)
 
 
+def launch_app():
+    for attempt in range(1, 4):
+        ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT))
+        time.sleep(12)
+        focus = [l for l in ep.adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
+        ep.log('launch attempt %d focus: %s' % (attempt, focus[0].strip() if focus else 'unknown'))
+        if focus and ep.state['pkg'] in focus[0]:
+            return True
+        for label in ('Close app', 'Wait'):
+            node = ep.find(label)
+            if node is not None:
+                ep.tap_node(node, wait=2)
+        ep.adb('shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher')
+        time.sleep(4)
+    return False
+
+
+def start_playback():
+    ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT),
+           '-a', 'com.lostf1sh.pixelplayeross.ACTION_SHUFFLE_ALL')
+    time.sleep(8)
+    st, name, pos = ep.playback()
+    ep.log('after shuffle-all: %s %s pos=%s' % (st, name, pos))
+    return 'PLAYING' in str(st) or 'PLAYING' in str(name)
+
+
 def expand_shade():
     ep.adb('shell', 'cmd', 'statusbar', 'expand-notifications')
     time.sleep(3)
@@ -160,10 +186,11 @@ def main():
     ep.grant()
     push_media()
     ep.log('opening the app')
-    subprocess.run(['adb', 'shell', 'am', 'start', '-n',
-                    '%s/com.lostf1sh.pixelplayeross.MainActivity' % ep.state['pkg']],
-                   capture_output=True, text=True)
-    time.sleep(8)
+    if not launch_app():
+        ep.log('FAIL: the app did not come to the foreground')
+        ep.shot('00-launch-failed')
+        return 1
+    time.sleep(2)
     ep.shot('00-app-open')
     focus = [l for l in ep.adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
     say('focus after launch: %s' % (focus[0].strip() if focus else 'unknown'))
@@ -179,9 +206,11 @@ def main():
             fh.write('\n'.join(REPORT) + '\n')
         return 1
 
-    if not play_file(0):
-        fail('could not start playback')
-        return 1
+    if not start_playback():
+        ep.log('shuffle-all did not start playback, falling back to the library row')
+        if not play_file(0):
+            fail('could not start playback')
+            return 1
     st, name, pos = state()
     say('playback started: %s %s' % (st, name))
 
