@@ -154,6 +154,55 @@ def check_capture():
         ep.log('CAPTURE WARNING: frames are identical, the capture is likely frozen')
 
 
+def home():
+    """Back to Home whatever the UI language is."""
+    return ep.tap_bottom('الرئيسية') or ep.tap_bottom('home')
+
+
+def any_tap(candidates, wait, why, optional=True):
+    """Tap the first label that exists on screen, English or Arabic."""
+    for label in candidates:
+        if ep.tap(label, wait=wait, optional=True):
+            ep.log('%s -> tapped %r' % (why, label))
+            return True
+    ep.log('%s -> nothing tappable among %r' % (why, candidates))
+    return False
+
+
+def set_arabic_locale():
+    """The promo is for an Arabic audience, so the app has to be in its Arabic UI."""
+    ep.adb('root')
+    time.sleep(3)
+    ep.adb('shell', 'setprop', 'persist.sys.locale', 'ar-EG')
+    ep.adb('shell', 'setprop', 'persist.sys.language', 'ar')
+    ep.adb('shell', 'setprop', 'persist.sys.country', 'EG')
+    ep.log('locale set to %s' % ep.adb('shell', 'getprop', 'persist.sys.locale').strip())
+
+
+def run_wizard_localized():
+    """The setup flow, driven by its own Arabic and English button labels."""
+    for i in range(40):
+        ep.dismiss_dialogs()
+        if ep.has('إنهاء') or ep.has('finish'):
+            any_tap(['إنهاء', 'finish'], 3, 'wizard finish')
+            ep.log('wizard finished after %d iterations' % i)
+            return True
+        if ep.has('التالي') or ep.has('next') or ep.has('تخطي') or ep.has('skip'):
+            any_tap(['التالي', 'next', 'تخطي', 'skip'], 3, 'wizard next')
+            continue
+        root = ep.ui()
+        bottom = [n for n in ep.nodes(root)
+                  if n['clickable'] and n['cy'] > ep.state['h'] * 0.78
+                  and n['area'] > 20000]
+        if bottom:
+            ep.tap_node(max(bottom, key=lambda n: n['cy']), wait=3)
+            ep.log('wizard: tapped the bottom action')
+        else:
+            time.sleep(2)
+    ep.log('WARN: wizard did not report completion')
+    return False
+
+
 def pause(seconds, why):
     ep.log('hold %.1fs (%s)' % (seconds, why))
     time.sleep(seconds)
@@ -190,29 +239,29 @@ def prepare_app_state():
     ep.log('artist list entries: %s' % ' | '.join(t for t in texts if t)[:400])
     ep.log('placeholder names on screen: %d' % len(dirty))
     ep.shot('p00-artists-before-recording')
-    ep.ensure_home()
+    home()
     time.sleep(3)
 
 
 def record_sequence():
     """The shot list, in one take. Every pause is deliberate so the result does not flicker."""
-    ep.ensure_home()
+    home()
     pause(3, 'home, library already loaded')
     ep.shot('p01-home')
 
-    ep.tap_bottom('library', wait=3)
+    ep.tap_bottom('المكتبة', wait=3) or ep.tap_bottom('library', wait=3)
     pause(1.5, 'library tab settled')
     ep.shot('p02-library')
 
     # Sorting: the sheet lists the ways the library can be organised.
-    if ep.tap('sort', wait=3, optional=True):
+    if any_tap(['ترتيب', 'sort'], 3, 'sort sheet'):
         pause(3, 'sort sheet open')
         ep.shot('p02a-sort-sheet')
         ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         time.sleep(2)
 
     # Search: a query typed slowly, then the result.
-    if ep.tap('search', wait=4, optional=True):
+    if any_tap(['بحث', 'search'], 4, 'search field'):
         pause(1.5, 'search field focused')
         ep.adb('shell', 'input', 'text', 'fatiha')
         pause(3, 'query typed')
@@ -223,7 +272,7 @@ def record_sequence():
         time.sleep(2)
         ep.tap_bottom('library', wait=3)
 
-    slow_tap('artists', wait=3, why='artists tab')
+    any_tap(['الفنانون', 'artists'], 3, 'artists tab')
     pause(2, 'artist list settled')
     ep.shot('p03-artists')
 
@@ -261,35 +310,36 @@ def record_sequence():
         ep.tap_node(mini, wait=5)
         ep.log('opened the full player')
     pause(2, 'player settled')
-    if ep.tap('lyrics', wait=4, optional=True):
+    if any_tap(['الكلمات', 'lyrics'], 4, 'lyrics'):
         pause(5, 'lyrics visible while the track plays')
     ep.shot('p06-playing')
     ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(2)
 
-    ep.ensure_home()
+    home()
     pause(1.5, 'home with the mini player')
-    ep.tap('settings', wait=5, optional=True)
+    any_tap(['الإعدادات', 'settings'], 5, 'settings')
     pause(2, 'settings opened')
     ep.shot('p07-settings')
 
-    if not slow_tap('appearance', wait=5, why='appearance category', optional=True):
+    if not any_tap(['المظهر', 'appearance'], 5, 'appearance category'):
         ep.log('WARN: appearance not reachable, staying on settings')
     pause(2, 'appearance settled')
     ep.shot('p08-appearance')
 
-    slow_tap('app theme', wait=4, why='app theme row', optional=True)
+    any_tap(['مظهر التطبيق', 'app theme'], 4, 'app theme row')
     pause(2, 'theme options settled')
     ep.shot('p09-theme-options')
 
-    if not slow_tap('light theme', wait=5, why='switch to light theme', optional=True):
-        slow_tap('dark theme', wait=5, why='switch to dark theme', optional=True)
+    if not any_tap(['المظهر الفاتح', 'light theme'], 5, 'switch to light theme'):
+        any_tap(['المظهر الداكن', 'dark theme'], 5, 'switch to dark theme')
     pause(4, 'new theme visible')
     ep.shot('p10-theme-switched')
 
 
 def main():
     ep.boot_wait()
+    set_arabic_locale()
     prepare_library()
     ep.log('rebooting so the boot media scan indexes the library')
     ep.adb('reboot')
@@ -302,9 +352,9 @@ def main():
     ep.grant()
     ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT))
     time.sleep(12)
-    ep.run_wizard(shot_prefix=None)
+    run_wizard_localized()
     ep.dismiss_dialogs()
-    ep.ensure_home()
+    home()
     pause(6, 'library settles after the wizard')
     prepare_app_state()
 
