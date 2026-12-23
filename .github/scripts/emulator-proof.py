@@ -391,8 +391,25 @@ def main():
     adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
     time.sleep(2)
 
-    adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
-    time.sleep(14)
+    # The launcher on the runner occasionally comes up "not responding", which leaves the app
+    # behind its dialog and makes every later tap miss. Clear it and start the app again.
+    def focus_is_app():
+        focus = [l for l in adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
+        return bool(focus) and state['pkg'] in focus[0]
+
+    for attempt in range(1, 4):
+        adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ACT))
+        time.sleep(14)
+        focus = [l for l in adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
+        log('launch attempt %d focus: %s' % (attempt, focus[0].strip() if focus else 'unknown'))
+        if focus_is_app():
+            break
+        for label in ('Close app', 'Wait'):
+            n = find(label)
+            if n is not None:
+                tap_node(n, wait=2)
+        adb('shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher')
+        time.sleep(4)
     save('00-foreground.txt', resumed_activity()[-4000:])
     shot('01-welcome')
 
@@ -437,7 +454,10 @@ def main():
     mini = find('bemotesttrack') or find('bemo test track')
     if mini is not None:
         tap_node(mini, wait=4)
+    time.sleep(3)
     shot('06-player-sheet')
+    time.sleep(2)
+    shot('06b-player-sheet')
     adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(2)
 
