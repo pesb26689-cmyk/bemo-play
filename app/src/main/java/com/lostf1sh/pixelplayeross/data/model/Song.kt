@@ -46,10 +46,27 @@ data class Song(
     val displayArtist: String
         get() {
             if (artists.isNotEmpty()) {
-                return artists.sortedByDescending { it.isPrimary }.joinToString(", ") { it.name }
+                val joined = artists.sortedByDescending { it.isPrimary }.joinToString(", ") { it.name }
+                if (!com.lostf1sh.pixelplayeross.data.media.MediaNameParser.isUnknown(joined)) {
+                    return joined
+                }
             }
-            return artist
+            // No usable tag: recover the artist from the file name rather than showing nothing.
+            return com.lostf1sh.pixelplayeross.data.media.MediaNameParser.resolveArtist(artist, fileName)
         }
+
+    /** The file's own name, used when the tags carry nothing usable. */
+    val fileName: String?
+        get() = path.substringAfterLast('/').takeIf { it.isNotBlank() }
+
+    /**
+     * The title to show: the tagged title, or the file name with its separators resolved and the
+     * artist half removed when the tags are missing.
+     */
+    val displayTitle: String
+        get() = com.lostf1sh.pixelplayeross.data.media.MediaNameParser
+            .resolveTitle(title, fileName, displayArtist)
+            .ifEmpty { title }
 
     /**
      * Returns the primary artist from the artists list,

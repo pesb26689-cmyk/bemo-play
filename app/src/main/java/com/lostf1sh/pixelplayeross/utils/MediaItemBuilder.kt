@@ -306,9 +306,11 @@ object MediaItemBuilder {
         song: Song,
         exposedArtworkUri: Uri? = artworkUri(song.albumArtUriString)
     ): MediaMetadata {
+        val resolvedArtist = song.displayArtist
         val metadataBuilder = MediaMetadata.Builder()
-            .setTitle(song.title)
-            .setArtist(song.displayArtist)
+            .setTitle(song.displayTitle)
+            // An empty artist is left unset: Media3 then shows no subtitle instead of "Unknown".
+            .apply { if (resolvedArtist.isNotBlank()) setArtist(resolvedArtist) }
             .setAlbumTitle(song.album)
 
         exposedArtworkUri?.let { artworkUri ->
