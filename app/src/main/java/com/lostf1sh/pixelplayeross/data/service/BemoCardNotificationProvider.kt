@@ -13,6 +13,7 @@ import androidx.media3.session.MediaSession
 import com.google.common.collect.ImmutableList
 import com.lostf1sh.pixelplayeross.MainActivity
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerActions
 
 /**
  * Posts his card as the media notification: one custom RemoteViews notification carrying the card
@@ -55,12 +56,12 @@ class BemoCardNotificationProvider(
             if (player.isPlaying) R.drawable.rounded_pause_filled_24 else R.drawable.rounded_play_arrow_filled_24
         )
 
-        views.setOnClickPendingIntent(R.id.bemo_card_play, cardIntent(BemoCardActions.PLAY_PAUSE, 10))
-        views.setOnClickPendingIntent(R.id.bemo_card_previous, cardIntent(BemoCardActions.PREVIOUS, 11))
-        views.setOnClickPendingIntent(R.id.bemo_card_next, cardIntent(BemoCardActions.NEXT, 12))
-        views.setOnClickPendingIntent(R.id.bemo_card_favorite, cardIntent(BemoCardActions.FAVORITE, 13))
-        views.setOnClickPendingIntent(R.id.bemo_card_shuffle, cardIntent(BemoCardActions.SHUFFLE, 14))
-        views.setOnClickPendingIntent(R.id.bemo_card_badge, cardIntent(BemoCardActions.PLAY_PAUSE, 10))
+        views.setOnClickPendingIntent(R.id.bemo_card_play, cardIntent(PlayerActions.PLAY_PAUSE, 10))
+        views.setOnClickPendingIntent(R.id.bemo_card_previous, cardIntent(PlayerActions.PREVIOUS, 11))
+        views.setOnClickPendingIntent(R.id.bemo_card_next, cardIntent(PlayerActions.NEXT, 12))
+        views.setOnClickPendingIntent(R.id.bemo_card_favorite, cardIntent(PlayerActions.FAVORITE, 13))
+        views.setOnClickPendingIntent(R.id.bemo_card_shuffle, cardIntent(PlayerActions.SHUFFLE, 14))
+        views.setOnClickPendingIntent(R.id.bemo_card_badge, cardIntent(PlayerActions.PLAY_PAUSE, 10))
 
         val openApp = PendingIntent.getActivity(
             context,
@@ -98,8 +99,7 @@ class BemoCardNotificationProvider(
     override fun getNotificationChannelInfo(): MediaNotification.Provider.NotificationChannelInfo =
         MediaNotification.Provider.NotificationChannelInfo(
             context.getString(R.string.notification_channel_music_id),
-            R.string.notification_channel_music_name,
-            android.app.NotificationManager.IMPORTANCE_LOW,
+            context.getString(R.string.notification_channel_music_name),
         )
 
     private fun cardIntent(action: String, requestCode: Int): PendingIntent =
@@ -122,12 +122,4 @@ class BemoCardNotificationProvider(
         /** Set to false to go back to the plain MediaStyle notification in one line. */
         const val ENABLED = true
     }
-}
-
-object BemoCardActions {
-    const val PLAY_PAUSE = "com.lostf1sh.pixelplayeross.card.PLAY_PAUSE"
-    const val PREVIOUS = "com.lostf1sh.pixelplayeross.card.PREVIOUS"
-    const val NEXT = "com.lostf1sh.pixelplayeross.card.NEXT"
-    const val FAVORITE = "com.lostf1sh.pixelplayeross.card.FAVORITE"
-    const val SHUFFLE = "com.lostf1sh.pixelplayeross.card.SHUFFLE"
 }

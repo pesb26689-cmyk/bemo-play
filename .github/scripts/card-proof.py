@@ -142,6 +142,11 @@ def tap_desc(desc, wait=2.5):
     return False
 
 
+def tap_play(wait=2.5):
+    """The card's play button carries the same description whether it shows play or pause."""
+    return tap_desc('Pause', wait=wait) or tap_desc('Play', wait=wait)
+
+
 def state():
     st, name, pos = ep.playback()
     return st, name, pos
@@ -182,7 +187,7 @@ def main():
 
     # 1. Play and pause through the card.
     before, _, _ = state()
-    if tap_desc('Pause'):
+    if tap_play():
         time.sleep(2)
         after, _, _ = state()
         say('card pause: %s -> %s' % (before, after))
@@ -193,7 +198,7 @@ def main():
 
     expand_shade()
     ep.shot('02-shade-paused')
-    if tap_desc('Play'):
+    if tap_play():
         time.sleep(2)
         after, _, _ = state()
         say('card play: %s' % after)
@@ -239,7 +244,7 @@ def main():
     lock_xml = dump_ui()
     say('lock screen shows our card text: %s' % ('Pause' in lock_xml or 'Play' in lock_xml))
     before, _, _ = state()
-    if tap_desc('Pause') or tap_desc('Play'):
+    if tap_play():
         time.sleep(2)
         after, _, _ = state()
         say('lock screen control: %s -> %s' % (before, after))
