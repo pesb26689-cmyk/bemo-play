@@ -106,9 +106,11 @@ def ensure_app():
 
 
 def sheet_is_open():
-    """The player sheet covers the app's bottom tab bar, so the tabs disappearing means it opened."""
+    """The sheet is open when its own test tag is in the tree and the tab bar is covered."""
     root = ep.ui()
     if root is None:
+        return False
+    if not ep.has_id('player_sheet', root):
         return False
     labels = {'home', 'search', 'library', 'الرئيسية', 'بحث', 'المكتبة'}
     texts = {str(n.get('text', '')).strip().lower() for n in ep.nodes(root)}
@@ -119,22 +121,12 @@ def open_player(title):
     """Tap the mini player, which sits just above the bottom bar and shows the track title."""
     if not focus_is_app():
         return False
-    root = ep.ui()
-    nodes = ep.nodes(root)
-    h = ep.state['h']
-    for node in nodes:
-        text = str(node.get('text', ''))
-        if title and text.strip() and text.strip() in title and node['cy'] > h * 0.75:
-            ep.tap_node(node, wait=5)
-            ep.log('tapped the mini player by its title')
-            return True
-    for node in nodes:
-        if node['clickable'] and h * 0.80 < node['cy'] < h * 0.93 and node['area'] > 20000:
-            ep.tap_node(node, wait=5)
-            ep.log('tapped the mini player band at y=%d' % node['cy'])
-            return True
-    ep.tap_xy(ep.state['w'] // 2, int(h * 0.88), wait=5)
-    ep.log('tapped the mini player position directly')
+    node = ep.find_by_id('mini_player')
+    if node is None:
+        ep.log('FAIL: no node with resource id mini_player')
+        return False
+    ep.tap_node(node, wait=5)
+    ep.log('tapped the mini player by resource id')
     return True
 
 

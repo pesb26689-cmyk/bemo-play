@@ -84,6 +84,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.RectangleShape
@@ -964,6 +966,9 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            // Exposes Compose test tags as resource ids so a device test can address
+                            // the mini player and the player sheet by id instead of by position.
+                            .semantics { testTagsAsResourceId = true }
                             .then(
                                 if (useNavigationRail) {
                                     Modifier.clip(

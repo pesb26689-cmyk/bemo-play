@@ -81,12 +81,25 @@ def nodes(root):
         yield {
             'text': (n.get('text') or ''),
             'desc': (n.get('content-desc') or ''),
+            'res': (n.get('resource-id') or ''),
             'clickable': n.get('clickable') == 'true',
             'cx': (x1 + x2) // 2,
             'cy': (y1 + y2) // 2,
             'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2,
             'area': max(1, x2 - x1) * max(1, y2 - y1),
         }
+
+
+def find_by_id(tag, root=None):
+    root = ui() if root is None else root
+    for n in nodes(root):
+        if n['res'] == tag:
+            return n
+    return None
+
+
+def has_id(tag, root=None):
+    return find_by_id(tag, root) is not None
 
 
 def find(want, root=None, exclude=()):
