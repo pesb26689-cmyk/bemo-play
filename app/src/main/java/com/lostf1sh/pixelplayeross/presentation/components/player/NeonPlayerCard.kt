@@ -80,22 +80,23 @@ fun NeonPlayerCard(
     val interior = Brush.linearGradient(
         listOf(Color(0xFF0B1746), Color(0xFF1B1055), Color(0xFF2A0F4A))
     )
-    val cardShape = RoundedCornerShape(38.dp)
+    val cardShape = RoundedCornerShape(22.dp)
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    // The crop he sent is 1140x687, so the card keeps that ratio at any width.
+    Box(modifier = modifier.fillMaxWidth().aspectRatio(1140f / 687f)) {
         // The glow: a slightly larger copy of the card behind it, in the same gradient, softened.
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .padding(6.dp)
-                .clip(RoundedCornerShape(44.dp))
+                .clip(RoundedCornerShape(25.dp))
                 .background(edge.copy(alpha = 0.45f))
         )
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .padding(3.dp)
-                .clip(RoundedCornerShape(41.dp))
+                .clip(RoundedCornerShape(23.dp))
                 .background(edge)
         )
         Box(
@@ -134,18 +135,46 @@ fun NeonPlayerCard(
                 }
             }
 
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                // Emblem, rule and play badge.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                ) {
-                    NeonNoteEmblem(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .size(width = 118.dp, height = 96.dp)
-                    )
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        NeonNoteEmblem(
+                            modifier = Modifier
+                                .height(88.dp)
+                                .width(84.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = title,
+                                color = Color.White,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (artist.isNotBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = artist,
+                                    color = Color(0xFFD9D3FF).copy(alpha = 0.8f),
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
                     Row(
                         modifier = Modifier.align(Alignment.TopEnd),
                         verticalAlignment = Alignment.CenterVertically
@@ -153,61 +182,32 @@ fun NeonPlayerCard(
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
-                                .height(30.dp)
-                                .background(Color.White.copy(alpha = 0.35f))
+                                .height(17.dp)
+                                .background(Color.White.copy(alpha = 0.4f))
                         )
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(6.dp))
                         PlayBadge(onClick = onPlayPause)
                     }
                 }
 
-                Spacer(Modifier.height(6.dp))
-
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (artist.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = artist,
-                        color = Color(0xFFD9D3FF).copy(alpha = 0.85f),
-                        fontSize = 15.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Spacer(Modifier.height(18.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = formatTime(positionMs),
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 13.sp
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 11.sp
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(18.dp)
-                            .clickable {
-                                // A tap on the track seeks to that point of the song.
-                                val ratio = fraction
-                                if (durationMs > 0) onSeek((ratio * durationMs).toLong())
-                            },
+                            .height(16.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            val trackHeight = 6.dp.toPx()
+                            val trackHeight = 5.dp.toPx()
                             val y = size.height / 2f - trackHeight / 2f
                             val radius = trackHeight / 2f
                             drawRoundRect(
@@ -225,23 +225,23 @@ fun NeonPlayerCard(
                             )
                             drawCircle(
                                 color = Color.White,
-                                radius = 7.dp.toPx(),
+                                radius = 6.5.dp.toPx(),
                                 center = Offset(filled.coerceIn(0f, size.width), size.height / 2f)
                             )
                         }
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = formatTime(durationMs),
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 13.sp
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 11.sp
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(6.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().weight(1.1f),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -252,7 +252,7 @@ fun NeonPlayerCard(
                                 imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     )
@@ -263,7 +263,7 @@ fun NeonPlayerCard(
                                 imageVector = Icons.Rounded.SkipPrevious,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     )
@@ -275,7 +275,7 @@ fun NeonPlayerCard(
                                 imageVector = Icons.Rounded.SkipNext,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     )
@@ -286,7 +286,7 @@ fun NeonPlayerCard(
                                 imageVector = Icons.Rounded.Shuffle,
                                 contentDescription = null,
                                 tint = if (isShuffleEnabled) Color(0xFF66E0FF) else Color.White,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     )
@@ -298,14 +298,14 @@ fun NeonPlayerCard(
 
 @Composable
 private fun ControlIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(44.dp)) { content() }
+    IconButton(onClick = onClick, modifier = Modifier.size(34.dp)) { content() }
 }
 
 @Composable
 private fun PlayCircle(isPlaying: Boolean, onClick: () -> Unit, brush: Brush) {
     Box(
         modifier = Modifier
-            .size(64.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(brush)
             .clickable(onClick = onClick),
@@ -313,12 +313,12 @@ private fun PlayCircle(isPlaying: Boolean, onClick: () -> Unit, brush: Brush) {
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(42.dp)
                 .clip(CircleShape)
                 .background(Color(0xFF120A2E)),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(24.dp)) {
+            Canvas(modifier = Modifier.size(17.dp)) {
                 if (isPlaying) {
                     val barW = size.width * 0.26f
                     drawRoundRect(
@@ -351,7 +351,7 @@ private fun PlayCircle(isPlaying: Boolean, onClick: () -> Unit, brush: Brush) {
 private fun PlayBadge(onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(width = 52.dp, height = 40.dp)
+            .size(width = 22.dp, height = 20.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(
                 Brush.horizontalGradient(listOf(Color(0xFF35D6FF), Color(0xFFFF4FD8)))
@@ -367,7 +367,7 @@ private fun PlayBadge(onClick: () -> Unit) {
                 .background(Color(0xFF120A2E)),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(18.dp)) {
+            Canvas(modifier = Modifier.size(10.dp)) {
                 val path = Path().apply {
                     moveTo(size.width * 0.2f, 0f)
                     lineTo(size.width * 0.9f, size.height / 2f)
