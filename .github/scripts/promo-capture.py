@@ -67,7 +67,7 @@ def make_track(path, title, artist, album, cover, lyrics=None):
            '-f', 'lavfi', '-i', 'sine=frequency=440:duration=240',
            '-i', cover,
            '-map', '0:a', '-map', '1:v',
-           '-c:a', 'libmp3lame', '-b:a', '128k', '-c:v', 'mjpeg',
+           '-c:a', 'libmp3lame', '-b:a', '128k', '-c:v', 'mjpeg', '-disposition:v', 'attached_pic',
            '-id3v2_version', '3',
            '-metadata', 'title=%s' % title,
            '-metadata', 'artist=%s' % artist,
@@ -108,7 +108,7 @@ def start_recording():
     ep.adb('shell', 'rm', '-f', '/sdcard/promo.mp4')
     proc = subprocess.Popen(
         ['adb', 'shell', 'screenrecord', '--size', '1080x2400', '--bit-rate', '8000000',
-         '--time-limit', '120', '/sdcard/promo.mp4'],
+         '--time-limit', '180', '/sdcard/promo.mp4'],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(3)
     return proc
@@ -239,6 +239,16 @@ def prepare_app_state():
     ep.log('artist list entries: %s' % ' | '.join(t for t in texts if t)[:400])
     ep.log('placeholder names on screen: %d' % len(dirty))
     ep.shot('p00-artists-before-recording')
+    # Type the query once, before recording, then leave the app on Home.
+    ep.tap('library', wait=4)
+    if any_tap(['بحث', 'search'], 4, 'search field (pre-roll)'):
+        ep.adb('shell', 'input', 'text', 'fatiha')
+        time.sleep(3)
+        ep.shot('p00-search-prepared')
+        ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+        ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
     home()
     time.sleep(3)
 
