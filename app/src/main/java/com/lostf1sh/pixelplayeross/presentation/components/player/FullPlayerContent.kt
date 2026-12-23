@@ -600,6 +600,25 @@ fun FullPlayerContent(
         )
     }
 
+    // The card he designed, drawn in the app's own player: one card carrying the emblem, the
+    // parsed title and artist, the progress with its times, and the five controls.
+    val neonCardSection: @Composable () -> Unit = {
+        NeonPlayerCard(
+            song = song,
+            isPlaying = isPlayingProvider(),
+            positionMs = currentPositionProvider(),
+            durationMs = totalDurationValue,
+            isFavorite = isFavoriteProvider(),
+            isShuffleEnabled = isShuffleEnabledProvider(),
+            onSeek = onSeek,
+            onPlayPause = onPlayPause,
+            onPrevious = onPreviousWithOptimisticCarousel,
+            onNext = onNextWithOptimisticCarousel,
+            onFavoriteToggle = onFavoriteToggle,
+            onShuffleToggle = onShuffleToggle
+        )
+    }
+
     val controlsSection: @Composable () -> Unit = {
         FullPlayerControlsSection(
             loadingTweaks = loadingTweaks,
@@ -979,9 +998,9 @@ fun FullPlayerContent(
                 FullPlayerPortraitContent(
                     paddingValues = paddingValues,
                     albumCoverSection = albumCoverSection,
-                    songMetadataSection = portraitSongMetadataSection,
-                    playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection
+                    songMetadataSection = {},
+                    playerProgressSection = neonCardSection,
+                    controlsSection = {}
                 )
             }
         }
