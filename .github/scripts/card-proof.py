@@ -316,6 +316,17 @@ def main():
         fail('pause through the card did not pause playback')
     for line in widget_log():
         say('  service log: %s' % line)
+    if now()[0] == 'PLAYING':
+        ep.adb('shell', 'am', 'startservice',
+               '-n', '%s/com.lostf1sh.pixelplayeross.data.service.MusicService' % ep.state['pkg'],
+               '-a', 'com.lostf1sh.pixelplayeross.ACTION_WIDGET_PLAY_PAUSE')
+        time.sleep(2)
+        direct = now()[0]
+        say('the same action sent straight to the service: %s' % direct)
+        if direct == 'PAUSED':
+            say('the service handles the action; the tap is what is not reaching the button')
+        else:
+            fail('the service itself ignores the play/pause action')
 
     open_shade()
     ep.shot('02-shade-paused')
@@ -372,7 +383,7 @@ def main():
     def card_elapsed_ms():
         for _ in range(3):
             texts, _ = card_texts()
-            shown = [t for t in texts if ':' in t and len(t) == 5]
+            shown = [t for t in texts if re.fullmatch(r'\d{2}:\d{2}', t)]
             if len(shown) >= 2:
                 parts = shown[0].split(':')
                 return (int(parts[0]) * 60 + int(parts[1])) * 1000
