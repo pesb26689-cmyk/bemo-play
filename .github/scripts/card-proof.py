@@ -162,14 +162,22 @@ def card_texts():
 
 
 def tap_desc(desc, wait=2.5):
+    """Tap the biggest match: a notification carries both a collapsed and an expanded copy of the
+    same custom view, and the collapsed one can sit behind the visible card."""
     root = ep.ui()
     if root is None:
         return False
-    for node in ep.nodes(root):
-        if desc.lower() in str(node.get('desc', '')).lower():
-            ep.tap_node(node, wait=wait)
-            return True
-    return False
+    matches = [n for n in ep.nodes(root)
+               if desc.lower() in str(n.get('desc', '')).lower()]
+    if not matches:
+        ep.log('no node matching %r' % desc)
+        return False
+    matches.sort(key=lambda n: n['area'], reverse=True)
+    node = matches[0]
+    ep.log('tapping %r at (%d,%d) area=%d of %d matches'
+           % (desc, node['cx'], node['cy'], node['area'], len(matches)))
+    ep.tap_node(node, wait=wait)
+    return True
 
 
 def shade_open():
@@ -311,7 +319,10 @@ def main():
 
     open_shade()
     ep.shot('02-shade-paused')
-    if tap_until(lambda: now()[0] == 'PLAYING', label='card play'):
+    paused_before = now()[0] == 'PAUSED'
+    if not paused_before:
+        say('card play: not tested, the card never paused, so there is nothing to resume')
+    elif tap_until(lambda: now()[0] == 'PLAYING', label='card play'):
         say('card play: PASS')
     else:
         fail('play through the card did not resume playback')
@@ -359,12 +370,14 @@ def main():
 
     # 3. Does the card's own clock move with playback?
     def card_elapsed_ms():
-        texts, _ = card_texts()
-        shown = [t for t in texts if ':' in t and len(t) == 5]
-        if len(shown) < 2:
-            return None
-        parts = shown[0].split(':')
-        return (int(parts[0]) * 60 + int(parts[1])) * 1000
+        for _ in range(3):
+            texts, _ = card_texts()
+            shown = [t for t in texts if ':' in t and len(t) == 5]
+            if len(shown) >= 2:
+                parts = shown[0].split(':')
+                return (int(parts[0]) * 60 + int(parts[1])) * 1000
+            open_shade()
+        return None
 
     collapse_shade()
     open_shade()
