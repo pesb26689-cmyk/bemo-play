@@ -179,7 +179,7 @@ def shade_open():
 def open_shade():
     """Expand the shade and only report once it is really open."""
     for _ in range(3):
-        open_shade()
+        expand_shade()
         if shade_open():
             return True
     return False
