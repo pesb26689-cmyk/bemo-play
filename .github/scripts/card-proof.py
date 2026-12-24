@@ -192,12 +192,23 @@ def shade_open():
 
 
 def open_shade():
-    """Expand the shade and only report once it is really open."""
+    """Expand the shade, and expand the notification itself so its big custom view is the live one."""
+    opened = False
     for _ in range(3):
         expand_shade()
         if shade_open():
-            return True
-    return False
+            opened = True
+            break
+    if not opened:
+        return False
+    root = ep.ui()
+    if root is not None:
+        for node in ep.nodes(root):
+            if 'expand' in str(node.get('desc', '')).lower():
+                ep.log('expanding the notification itself at (%d,%d)' % (node['cx'], node['cy']))
+                ep.tap_node(node, wait=2.0)
+                break
+    return True
 
 
 def tap_play(wait=2.5):
