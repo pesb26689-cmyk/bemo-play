@@ -277,62 +277,89 @@ def main():
     system_card = ('com.android.systemui:id/media' in xml) or ('media_carousel' in xml)
     say('system media card alongside ours: %s' % system_card)
 
+    def now():
+        playing, description, pos = state()
+        return playing, description, pos
+
+    def tap_until(check, attempts=3, wait=2.0, label=''):
+        """Tap the card's play control until the session actually changes state."""
+        for attempt in range(1, attempts + 1):
+            if not tap_play(wait=wait):
+                time.sleep(1)
+                continue
+            time.sleep(1.5)
+            if check():
+                say('%s: changed on attempt %d' % (label, attempt))
+                return True
+            say('%s: attempt %d did not change the session' % (label, attempt))
+            if not shade_open():
+                open_shade()
+        return False
+
     # 1. Play and pause through the card.
-    before, _, _ = state()
-    if tap_play():
-        time.sleep(2)
-        after, _, _ = state()
-        say('card pause: session %s -> %s' % (before, after))
-        for line in widget_log():
-            say('  service log: %s' % line)
-        if after[0] != 'PAUSED':
-            fail('pause through the card did not pause playback')
+    open_shade()
+    before = now()
+    say('session before the pause tap: %s' % (before,))
+    if tap_until(lambda: now()[0] == 'PAUSED', label='card pause'):
+        say('card pause: PASS')
     else:
-        fail('no pause control found in the card')
+        fail('pause through the card did not pause playback')
+    for line in widget_log():
+        say('  service log: %s' % line)
 
     open_shade()
     ep.shot('02-shade-paused')
-    if tap_play():
-        time.sleep(2)
-        after, _, _ = state()
-        say('card play: session %s' % (after,))
-        if after[0] != 'PLAYING':
-            fail('play through the card did not resume playback')
+    if tap_until(lambda: now()[0] == 'PLAYING', label='card play'):
+        say('card play: PASS')
     else:
-        fail('no play control found in the card')
+        fail('play through the card did not resume playback')
 
     # 2. Next and previous through the card.
-    _, title_before, _ = state()
     open_shade()
-    if tap_desc('Next'):
-        time.sleep(3)
-        _, title_after, _ = state()
-        say('card next: track %s -> %s' % (title_before, title_after))
-        for line in widget_log():
-            say('  service log: %s' % line)
-        if title_after == title_before:
-            fail('next through the card did not change the track')
+    track_before = now()[1]
+    changed = False
+    for attempt in range(1, 4):
+        if tap_desc('Next', wait=2.0):
+            time.sleep(2.5)
+            track_after = now()[1]
+            say('card next attempt %d: %s -> %s' % (attempt, track_before, track_after))
+            if track_after != track_before:
+                changed = True
+                break
+        if not shade_open():
+            open_shade()
+    if changed:
+        say('card next: PASS')
     else:
-        fail('no next control found in the card')
+        fail('next through the card did not change the track')
+
     open_shade()
-    if tap_desc('Previous'):
-        time.sleep(3)
-        _, title_back, _ = state()
-        say('card previous: track %s -> %s' % (title_after, title_back))
-        if title_back == title_after:
-            fail('previous through the card did not change the track')
+    back = False
+    for attempt in range(1, 4):
+        if tap_desc('Previous', wait=2.0):
+            time.sleep(2.5)
+            track_back = now()[1]
+            say('card previous attempt %d: %s -> %s' % (attempt, track_after, track_back))
+            if track_back != track_after:
+                back = True
+                break
+        if not shade_open():
+            open_shade()
+    if back:
+        say('card previous: PASS')
     else:
-        fail('no previous control found in the card')
+        fail('previous through the card did not change the track')
 
     # 3. Does the progress in the card keep up with the real position?
     collapse_shade()
     time.sleep(6)
-    playing, pos_now, track = state()
+    playing, track_now, pos_now = now()
     open_shade()
     ep.shot('03-shade-progress')
     texts2, _ = card_texts()
     shown = [t for t in texts2 if ':' in t and len(t) == 5]
-    say('card times while playing: %s (session position %s ms on %s)' % (shown, pos_now, track))
+    say('card times while playing: %s (session position %s ms on %s)'
+        % (shown, pos_now, track_now))
     if shown:
         parts = shown[0].split(':')
         card_ms = (int(parts[0]) * 60 + int(parts[1])) * 1000
