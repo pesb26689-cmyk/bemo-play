@@ -9,6 +9,7 @@ looks right cannot pass.
 
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -197,9 +198,23 @@ def widget_log():
     return lines[-6:]
 
 
+def session_state():
+    """Read the app's own session straight from dumpsys, instead of trusting a loose parser."""
+    out = ep.adb('shell', 'dumpsys', 'media_session')
+    block = out.split('package=com.bemoplay.app', 1)
+    if len(block) < 2:
+        return ('', -1, '')
+    tail = block[1]
+    m = re.search(r'state=PlaybackState \{state=(\w+)\((\d+)\), position=(\d+)', tail)
+    meta = re.search(r'metadata: size=\d+, description=([^,\n]*)', tail)
+    playing = m.group(1) if m else ''
+    pos = int(m.group(3)) if m else -1
+    return (playing, pos, (meta.group(1).strip() if meta else ''))
+
+
 def state():
-    st, name, pos = ep.playback()
-    return st, name, pos
+    playing, pos, description = session_state()
+    return playing, description, pos
 
 
 def copy_shots():
@@ -267,10 +282,10 @@ def main():
     if tap_play():
         time.sleep(2)
         after, _, _ = state()
-        say('card pause: %s -> %s' % (before, after))
+        say('card pause: session %s -> %s' % (before, after))
         for line in widget_log():
             say('  service log: %s' % line)
-        if after != 'PAUSED':
+        if after[0] != 'PAUSED':
             fail('pause through the card did not pause playback')
     else:
         fail('no pause control found in the card')
@@ -280,8 +295,8 @@ def main():
     if tap_play():
         time.sleep(2)
         after, _, _ = state()
-        say('card play: %s' % after)
-        if after != 'PLAYING':
+        say('card play: session %s' % (after,))
+        if after[0] != 'PLAYING':
             fail('play through the card did not resume playback')
     else:
         fail('no play control found in the card')
@@ -292,7 +307,7 @@ def main():
     if tap_desc('Next'):
         time.sleep(3)
         _, title_after, _ = state()
-        say('card next: %s -> %s' % (title_before, title_after))
+        say('card next: track %s -> %s' % (title_before, title_after))
         for line in widget_log():
             say('  service log: %s' % line)
         if title_after == title_before:
@@ -303,7 +318,7 @@ def main():
     if tap_desc('Previous'):
         time.sleep(3)
         _, title_back, _ = state()
-        say('card previous: %s -> %s' % (title_after, title_back))
+        say('card previous: track %s -> %s' % (title_after, title_back))
         if title_back == title_after:
             fail('previous through the card did not change the track')
     else:
@@ -312,17 +327,27 @@ def main():
     # 3. Does the progress in the card keep up with the real position?
     collapse_shade()
     time.sleep(6)
-    st, name, pos_now = state()
+    playing, pos_now, track = state()
     open_shade()
     ep.shot('03-shade-progress')
     texts2, _ = card_texts()
     shown = [t for t in texts2 if ':' in t and len(t) == 5]
-    say('card times after 6s of playback: %s (real position %s)' % (shown, pos_now))
+    say('card times while playing: %s (session position %s ms on %s)' % (shown, pos_now, track))
+    if shown:
+        parts = shown[0].split(':')
+        card_ms = (int(parts[0]) * 60 + int(parts[1])) * 1000
+        say('card elapsed %s ms vs session %s ms, difference %s ms'
+            % (card_ms, pos_now, card_ms - pos_now))
 
     # 4. The lock screen: is the card there, and does it control playback?
     lock_screen()
-    time.sleep(8)
+    time.sleep(6)
     ep.shot('04-lock-card')
+    # The lock screen hides its notification area until it is pulled down.
+    ep.adb('shell', 'input', 'swipe', str(ep.state['w'] // 2), str(int(ep.state['h'] * 0.15)),
+           str(ep.state['w'] // 2), str(int(ep.state['h'] * 0.85)), '300')
+    time.sleep(3)
+    ep.shot('04b-lock-card-pulled')
     lock_xml = dump_ui()
     on_lock = ('Bemo Play' in lock_xml) or ('سورة' in lock_xml) or ('Favourite' in lock_xml)
     say('lock screen shows the card: %s' % on_lock)
