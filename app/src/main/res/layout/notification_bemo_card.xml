@@ -71,6 +71,7 @@
 
             <ImageView
                 android:id="@+id/bemo_card_badge"
+                android:tint="#FFFFFF"
                 android:layout_width="26dp"
                 android:layout_height="24dp"
                 android:background="@drawable/bemo_play_circle"
@@ -121,6 +122,7 @@
 
             <ImageView
                 android:id="@+id/bemo_card_favorite"
+                android:tint="#FFFFFF"
                 android:layout_width="0dp"
                 android:layout_height="34dp"
                 android:layout_weight="1"
@@ -129,6 +131,7 @@
 
             <ImageView
                 android:id="@+id/bemo_card_previous"
+                android:tint="#FFFFFF"
                 android:layout_width="0dp"
                 android:layout_height="34dp"
                 android:layout_weight="1"
@@ -137,6 +140,7 @@
 
             <ImageView
                 android:id="@+id/bemo_card_play"
+                android:tint="#FFFFFF"
                 android:layout_width="46dp"
                 android:layout_height="46dp"
                 android:background="@drawable/bemo_play_circle"
@@ -146,6 +150,7 @@
 
             <ImageView
                 android:id="@+id/bemo_card_next"
+                android:tint="#FFFFFF"
                 android:layout_width="0dp"
                 android:layout_height="34dp"
                 android:layout_weight="1"
@@ -154,6 +159,7 @@
 
             <ImageView
                 android:id="@+id/bemo_card_shuffle"
+                android:tint="#FFFFFF"
                 android:layout_width="0dp"
                 android:layout_height="34dp"
                 android:layout_weight="1"

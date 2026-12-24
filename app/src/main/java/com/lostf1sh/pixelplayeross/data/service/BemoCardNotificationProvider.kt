@@ -29,6 +29,24 @@ class BemoCardNotificationProvider(
     private val context: Context,
 ) : MediaNotification.Provider {
 
+    // The posted card, kept so the progress can be moved while playback runs: a custom
+    // notification is not redrawn by the system the way a MediaStyle one is.
+    private var lastViews: RemoteViews? = null
+    private var lastNotification: android.app.Notification? = null
+    private var lastDuration: Long = 0L
+
+    fun tickProgress(positionMs: Long, durationMs: Long) {
+        val views = lastViews ?: return
+        val notification = lastNotification ?: return
+        val duration = if (durationMs > 0) durationMs else lastDuration
+        if (duration <= 0) return
+        val clamped = positionMs.coerceIn(0L, duration)
+        views.setTextViewText(R.id.bemo_card_elapsed, formatTime(clamped))
+        views.setProgressBar(R.id.bemo_card_progress, 1000, ((clamped * 1000) / duration).toInt(), false)
+        context.getSystemService(android.app.NotificationManager::class.java)
+            ?.notify(NOTIFICATION_ID, notification)
+    }
+
     override fun createNotification(
         mediaSession: MediaSession,
         customLayout: ImmutableList<CommandButton>,
@@ -87,7 +105,11 @@ class BemoCardNotificationProvider(
             .setStyle(android.app.Notification.DecoratedCustomViewStyle())
             .setDeleteIntent(actionFactory.createNotificationDismissalIntent(mediaSession))
 
-        return MediaNotification(NOTIFICATION_ID, builder.build())
+        val notification = builder.build()
+        lastViews = views
+        lastNotification = notification
+        lastDuration = duration
+        return MediaNotification(NOTIFICATION_ID, notification)
     }
 
     override fun handleCustomCommand(

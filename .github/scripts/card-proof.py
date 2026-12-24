@@ -190,6 +190,13 @@ def tap_play(wait=2.5):
     return tap_desc('Pause', wait=wait) or tap_desc('Play', wait=wait)
 
 
+def widget_log():
+    """Did the service actually receive the card's button intents?"""
+    out = ep.adb('shell', 'logcat', '-d', '-v', 'brief')
+    lines = [l for l in out.splitlines() if 'widget action' in l or 'onStartCommand' in l]
+    return lines[-6:]
+
+
 def state():
     st, name, pos = ep.playback()
     return st, name, pos
@@ -261,6 +268,8 @@ def main():
         time.sleep(2)
         after, _, _ = state()
         say('card pause: %s -> %s' % (before, after))
+        for line in widget_log():
+            say('  service log: %s' % line)
         if after != 'PAUSED':
             fail('pause through the card did not pause playback')
     else:
@@ -284,6 +293,8 @@ def main():
         time.sleep(3)
         _, title_after, _ = state()
         say('card next: %s -> %s' % (title_before, title_after))
+        for line in widget_log():
+            say('  service log: %s' % line)
         if title_after == title_before:
             fail('next through the card did not change the track')
     else:

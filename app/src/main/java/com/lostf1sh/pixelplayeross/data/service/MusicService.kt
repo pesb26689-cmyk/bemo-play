@@ -763,13 +763,21 @@ class MusicService : MediaSessionService() {
         ).also {
             it.setSmallIcon(R.drawable.ic_notification)
         }
+        val bemoCardProvider = BemoCardNotificationProvider(this)
         setMediaNotificationProvider(
-            if (BemoCardNotificationProvider.ENABLED) {
-                BemoCardNotificationProvider(this)
-            } else {
-                localOnlyProvider
-            }
+            if (BemoCardNotificationProvider.ENABLED) bemoCardProvider else localOnlyProvider
         )
+        if (BemoCardNotificationProvider.ENABLED) {
+            serviceScope.launch {
+                while (true) {
+                    delay(1_000L)
+                    val player = mediaSession?.player ?: continue
+                    if (player.isPlaying) {
+                        bemoCardProvider.tickProgress(player.currentPosition, player.duration)
+                    }
+                }
+            }
+        }
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
