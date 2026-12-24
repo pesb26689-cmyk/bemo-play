@@ -62,6 +62,8 @@ def push_media():
 
 
 def lock_screen():
+    ep.adb('shell', 'settings', 'put', 'secure', 'lock_screen_show_notifications', '1')
+    ep.adb('shell', 'settings', 'put', 'secure', 'lock_screen_allow_private_notifications', '1')
     ep.adb('shell', 'settings', 'put', 'secure', 'lockscreen.disabled', '0')
     ep.adb('shell', 'locksettings', 'set-disabled', 'false')
     time.sleep(1)
@@ -335,12 +337,17 @@ def main():
 
     open_shade()
     back = False
+    pos_before_previous = now()[2]
     for attempt in range(1, 4):
         if tap_desc('Previous', wait=2.0):
             time.sleep(2.5)
             track_back = now()[1]
-            say('card previous attempt %d: %s -> %s' % (attempt, track_after, track_back))
-            if track_back != track_after:
+            pos_back = now()[2]
+            say('card previous attempt %d: %s at %sms -> %s at %sms'
+                % (attempt, track_after, pos_before_previous, track_back, pos_back))
+            # Player.previous() restarts the current track when it is more than a few seconds in
+            # and only steps back to the previous item near the start, so either is a pass.
+            if track_back != track_after or pos_back < 4000:
                 back = True
                 break
         if not shade_open():
@@ -350,21 +357,32 @@ def main():
     else:
         fail('previous through the card did not change the track')
 
-    # 3. Does the progress in the card keep up with the real position?
-    collapse_shade()
-    time.sleep(6)
-    playing, track_now, pos_now = now()
-    open_shade()
-    ep.shot('03-shade-progress')
-    texts2, _ = card_texts()
-    shown = [t for t in texts2 if ':' in t and len(t) == 5]
-    say('card times while playing: %s (session position %s ms on %s)'
-        % (shown, pos_now, track_now))
-    if shown:
+    # 3. Does the card's own clock move with playback?
+    def card_elapsed_ms():
+        texts, _ = card_texts()
+        shown = [t for t in texts if ':' in t and len(t) == 5]
+        if len(shown) < 2:
+            return None
         parts = shown[0].split(':')
-        card_ms = (int(parts[0]) * 60 + int(parts[1])) * 1000
-        say('card elapsed %s ms vs session %s ms, difference %s ms'
-            % (card_ms, pos_now, card_ms - pos_now))
+        return (int(parts[0]) * 60 + int(parts[1])) * 1000
+
+    collapse_shade()
+    open_shade()
+    first_ms = card_elapsed_ms()
+    ep.shot('03-shade-progress')
+    time.sleep(10)
+    open_shade()
+    second_ms = card_elapsed_ms()
+    ep.shot('03b-shade-progress-10s-later')
+    if first_ms is None or second_ms is None:
+        fail('could not read the card clock')
+    else:
+        delta = second_ms - first_ms
+        say('card clock %s ms -> %s ms over 10 s (delta %s ms)' % (first_ms, second_ms, delta))
+        if 8000 <= delta <= 13000:
+            say('card progress: PASS (it follows playback)')
+        else:
+            fail('the card clock moved %s ms in 10 s' % delta)
 
     # 4. The lock screen: is the card there, and does it control playback?
     lock_screen()
