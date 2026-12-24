@@ -173,10 +173,14 @@ def tap_desc(desc, wait=2.5):
         ep.log('no node matching %r' % desc)
         return False
     matches.sort(key=lambda n: n['area'], reverse=True)
+    for i, n in enumerate(matches[:4]):
+        ep.log('  match %d for %r: (%d,%d)-(%d,%d) area=%d clickable=%s'
+               % (i, desc, n['x1'], n['y1'], n['x2'], n['y2'], n['area'], n['clickable']))
     node = matches[0]
     ep.log('tapping %r at (%d,%d) area=%d of %d matches'
            % (desc, node['cx'], node['cy'], node['area'], len(matches)))
     ep.tap_node(node, wait=wait)
+    ep.log('shade still open after the tap: %s' % shade_open())
     return True
 
 
@@ -310,10 +314,24 @@ def main():
     open_shade()
     before = now()
     say('session before the pause tap: %s' % (before,))
-    if tap_until(lambda: now()[0] == 'PAUSED', label='card pause'):
-        say('card pause: PASS')
-    else:
-        fail('pause through the card did not pause playback')
+    pauses = 0
+    for round_index in range(3):
+        open_shade()
+        if tap_until(lambda: now()[0] == 'PAUSED', attempts=2, label='pause round %d' % (round_index + 1)):
+            pauses += 1
+        else:
+            fail('pause round %d did not pause playback' % (round_index + 1))
+            break
+        open_shade()
+        if tap_until(lambda: now()[0] == 'PLAYING', attempts=2, label='resume round %d' % (round_index + 1)):
+            pauses += 0
+        else:
+            fail('resume round %d did not resume playback' % (round_index + 1))
+            break
+    if pauses >= 3:
+        say('card pause and resume: PASS three times in a row')
+    elif pauses:
+        fail('pause worked %d times out of 3 rounds' % pauses)
     for line in widget_log():
         say('  service log: %s' % line)
     if now()[0] == 'PLAYING':
@@ -391,22 +409,24 @@ def main():
         return None
 
     collapse_shade()
-    open_shade()
-    first_ms = card_elapsed_ms()
-    ep.shot('03-shade-progress')
-    time.sleep(10)
-    open_shade()
-    second_ms = card_elapsed_ms()
-    ep.shot('03b-shade-progress-10s-later')
-    if first_ms is None or second_ms is None:
-        fail('could not read the card clock')
+    readings = []
+    for index in range(3):
+        open_shade()
+        readings.append(card_elapsed_ms())
+        ep.shot('03-shade-progress-%d' % index)
+        if index < 2:
+            collapse_shade()
+            time.sleep(10)
+    say('card clock readings: %s' % readings)
+    if None in readings:
+        fail('could not read the card clock in every check')
     else:
-        delta = second_ms - first_ms
-        say('card clock %s ms -> %s ms over 10 s (delta %s ms)' % (first_ms, second_ms, delta))
-        if 8000 <= delta <= 13000:
-            say('card progress: PASS (it follows playback)')
+        deltas = [readings[i + 1] - readings[i] for i in range(len(readings) - 1)]
+        say('card clock deltas over 10 s: %s' % deltas)
+        if all(8000 <= d <= 13000 for d in deltas):
+            say('card progress: PASS, it moved in every check')
         else:
-            fail('the card clock moved %s ms in 10 s' % delta)
+            fail('the card clock deltas were %s' % deltas)
 
     # 4. The lock screen: is the card there, and does it control playback?
     lock_screen()

@@ -71,6 +71,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -771,9 +772,17 @@ class MusicService : MediaSessionService() {
             serviceScope.launch {
                 while (true) {
                     delay(1_000L)
-                    val player = mediaSession?.player ?: continue
-                    if (player.isPlaying) {
-                        bemoCardProvider.tickProgress(player.currentPosition, player.duration)
+                    // One failing update must not end the loop: a cancelled coroutine is exactly
+                    // how the card's clock froze while playback carried on.
+                    try {
+                        val player = mediaSession?.player ?: continue
+                        if (player.playWhenReady || player.isPlaying) {
+                            bemoCardProvider.tickProgress(player.currentPosition, player.duration)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.tag(TAG).w(e, "card progress update failed")
                     }
                 }
             }
