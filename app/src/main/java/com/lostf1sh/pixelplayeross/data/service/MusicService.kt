@@ -31,6 +31,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -181,8 +182,6 @@ suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class MusicService : MediaSessionService() {
-
-    private var bemoCardProvider: BemoCardNotificationProvider? = null
 
     @Inject
     lateinit var engine: DualPlayerEngine
@@ -744,33 +743,30 @@ class MusicService : MediaSessionService() {
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
 
-        // The card from his picture, drawn as a real notification layout: every control in it is a
-        // view with a click intent into this service, and the values come from the session. A card
-        // with a custom layout is not a MediaStyle notification, so Android does not draw its own
-        // media card around it and the quick settings media player does not appear; that trade is
-        // his to make, and it is the price of the design he asked for.
-        val cardProvider = BemoCardNotificationProvider(
+        // The notification is a real MediaStyle media notification built from this session, so
+        // Android draws its card: the large artwork, the title, the artist, the live progress bar,
+        // and the same session behind the lock screen, the quick settings player and Bluetooth.
+        val notificationProvider = LocalOnlyMediaNotificationProvider(
             context = this,
-            isFavorite = { mediaId -> isSongFavorite(mediaId) },
-            isShuffleEnabled = { isManualShuffleEnabled },
-        )
-        bemoCardProvider = cardProvider
-        setMediaNotificationProvider(cardProvider)
-        serviceScope.launch {
-            while (true) {
-                delay(1_000L)
-                try {
-                    val player = mediaSession?.player ?: continue
-                    if (player.playWhenReady || player.isPlaying) {
-                        cardProvider.tickProgress(player.currentPosition, player.duration)
+            onFavoriteToggle = {
+                mediaSession?.let { session ->
+                    val songId = session.player.currentMediaItem?.mediaId
+                    if (songId != null) {
+                        setCurrentSongFavoriteState(
+                            session = session,
+                            targetFavoriteState = !favoriteSongIds.contains(songId)
+                        )
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.tag(TAG).w(e, "card progress update failed")
                 }
-            }
-        }
+            },
+            onShuffleToggle = {
+                mediaSession?.let { session ->
+                    session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
+                    refreshMediaSessionUi(session)
+                }
+            },
+        )
+        setMediaNotificationProvider(notificationProvider)
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
@@ -2264,9 +2260,6 @@ class MusicService : MediaSessionService() {
             val buttons = buildMediaButtonPreferences(session)
             session.setMediaButtonPreferences(buttons)
             lastAppliedMediaButtonSignature = latestSignature
-            // The card carries the favourite and shuffle state too, and those change without a
-            // playback event, so it is repainted here.
-            bemoCardProvider?.refresh()
         }
     }
 

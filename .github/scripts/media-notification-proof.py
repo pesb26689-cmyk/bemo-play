@@ -169,7 +169,8 @@ def clock_text():
 
 def service_actions_seen():
     out = ep.adb('shell', 'logcat', '-d', '-v', 'brief')
-    return [l for l in out.splitlines() if 'widget action' in l]
+    return [l for l in out.splitlines()
+            if 'widget action' in l or 'onCustomCommand received' in l]
 
 
 def queue_index(current_description):
@@ -208,6 +209,14 @@ def main():
     if not notification_posted():
         fail('no notification posted for the app')
         return 1
+    dump = ep.adb('shell', 'dumpsys', 'notification', '--noredact')
+    block = dump[dump.find('pkg=%s' % PKG):][:14000] if ('pkg=%s' % PKG) in dump else ''
+    action_titles = re.findall(r'Action: \{[^}]*title="([^"]+)"', block)
+    if not action_titles:
+        action_titles = [t for t in re.findall(r'title="([^"]+)"', block)
+                         if t in ('Play', 'Pause', 'Previous', 'Next', 'Favourite', 'Shuffle')]
+    say('notification action titles: %s' % action_titles)
+    say('notification is MediaStyle: %s' % ('MediaStyle' in block or 'androidx.media3' in block))
     open_shade()
     ep.shot('01-shade-card')
     descs = shade_descs()
@@ -300,8 +309,8 @@ def main():
         fail('shuffle control not found in the card')
     time.sleep(1)
     seen = service_actions_seen()[mark:]
-    say('service received: %s' % [s.split('widget action:')[-1].strip() for s in seen])
-    if not any('FAVORITE' in s for s in seen):
+    say('service received: %s' % [s.split('action')[-1].strip() for s in seen][-6:])
+    if not any('FAVORITE' in s or 'LIKE' in s for s in seen):
         fail('the favourite button did not reach the service')
     if not any('SHUFFLE' in s for s in seen):
         fail('the shuffle button did not reach the service')
