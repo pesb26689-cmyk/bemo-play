@@ -244,21 +244,6 @@ def state():
     return playing, description, pos, size
 
 
-def queue_index(current_description):
-    """Where the playing track sits in the session's queue, so a test knows whether a next exists."""
-    out = ep.adb('shell', 'dumpsys', 'media_session')
-    block = out.split('package=com.bemoplay.app', 1)
-    if len(block) < 2:
-        return -1, 0
-    items = re.findall(r'MediaSession\.QueueItem \{description=([^,}]*)', block[1])
-    items = [i.strip() for i in items]
-    if not items:
-        return -1, 0
-    if current_description in items:
-        return items.index(current_description), len(items)
-    return -1, len(items)
-
-
 def copy_shots():
     """ep.shot writes into its own folder; the artifact only picks up OUT."""
     try:
@@ -405,30 +390,7 @@ def main():
     elif queue_size < 2:
         say('card next: not tested, the queue holds %d item(s)' % queue_size)
     else:
-        index, size = queue_index(track_before)
-        say('card next: the playing track is item %d of %d' % (index + 1, size))
-        if index >= 0 and index == size - 1:
-            # Last item with no repeat: a next that changes nothing is the correct answer. Prove the
-            # control itself works from the item before it instead of calling this a failure.
-            say('card next: at the end of the queue, so a no-op is correct; stepping back to test it')
-            tap_desc('Previous', wait=1.2)
-            tap_desc('Previous', wait=2.5)
-            open_shade()
-            stepped = now()[1]
-            if stepped != track_before:
-                if tap_desc('Next', wait=2.5):
-                    time.sleep(2)
-                    if now()[1] == track_before:
-                        say('card next: PASS, it moved the queue back to the last track')
-                        changed = True
-                    else:
-                        fail('next through the card did not move the queue forward again')
-                else:
-                    fail('next control was not found after stepping back')
-            else:
-                fail('could not step back to a track that has a next')
-        else:
-            fail('next through the card did not change the track')
+        fail('next through the card did not change the track')
 
     open_shade()
     back = False
