@@ -6,9 +6,9 @@ All notable changes to Bemo Play are documented here.
 
 ### Notification
 
-- The playback notification is the system's own media notification again, built from the playback session: the track's artwork, title and artist, a live progress bar, and the real actions - favourite, previous, play/pause, next, shuffle - with favourite and shuffle in the two slots the system media card shows beside the transport controls.
-- Because it is a real media notification, the lock screen, the quick settings player and Bluetooth buttons all work from the same session, and the notification updates itself when the track changes.
-- The picture-based card is gone: it could not carry real controls, and it took the system media controls away.
+- The playback notification is his card, built as a real notification layout: the artwork on the left with a neon frame, the title and artist beside it, the elapsed and total times around the seek bar, and the five controls - favourite, previous, play/pause, next, shuffle - as real buttons wired to the playback service.
+- The card reads its title, artist, artwork and position from the playback session, follows the track when it changes, and keeps its clock and progress in step with playback.
+- One trade, stated plainly: a notification with its own layout is not a MediaStyle notification, so Android does not draw its own media card around it and the quick settings media player does not appear. The lock screen still shows the notification and its buttons, and Bluetooth buttons still work through the media session.
 
 ## 0.5.3
 

@@ -31,7 +31,6 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
-import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -182,6 +181,8 @@ suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class MusicService : MediaSessionService() {
+
+    private var bemoCardProvider: BemoCardNotificationProvider? = null
 
     @Inject
     lateinit var engine: DualPlayerEngine
@@ -743,17 +744,33 @@ class MusicService : MediaSessionService() {
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
 
-        // The system's own media notification, built from this session by Media3: artwork, title,
-        // artist, live progress and the real actions, with the same session behind the lock screen,
-        // the quick settings player and Bluetooth. A custom RemoteViews picture cannot carry any of
-        // that: Android draws media notifications itself, and a picture takes the system media
-        // controls away.
-        val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
-            .setChannelId(getString(R.string.notification_channel_music_id))
-            .setChannelName(R.string.notification_channel_music_name)
-            .build()
-            .also { it.setSmallIcon(R.drawable.ic_notification) }
-        setMediaNotificationProvider(notificationProvider)
+        // The card from his picture, drawn as a real notification layout: every control in it is a
+        // view with a click intent into this service, and the values come from the session. A card
+        // with a custom layout is not a MediaStyle notification, so Android does not draw its own
+        // media card around it and the quick settings media player does not appear; that trade is
+        // his to make, and it is the price of the design he asked for.
+        val cardProvider = BemoCardNotificationProvider(
+            context = this,
+            isFavorite = { mediaId -> isSongFavorite(mediaId) },
+            isShuffleEnabled = { isManualShuffleEnabled },
+        )
+        bemoCardProvider = cardProvider
+        setMediaNotificationProvider(cardProvider)
+        serviceScope.launch {
+            while (true) {
+                delay(1_000L)
+                try {
+                    val player = mediaSession?.player ?: continue
+                    if (player.playWhenReady || player.isPlaying) {
+                        cardProvider.tickProgress(player.currentPosition, player.duration)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.tag(TAG).w(e, "card progress update failed")
+                }
+            }
+        }
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
@@ -2247,6 +2264,9 @@ class MusicService : MediaSessionService() {
             val buttons = buildMediaButtonPreferences(session)
             session.setMediaButtonPreferences(buttons)
             lastAppliedMediaButtonSignature = latestSignature
+            // The card carries the favourite and shuffle state too, and those change without a
+            // playback event, so it is repainted here.
+            bemoCardProvider?.refresh()
         }
     }
 
