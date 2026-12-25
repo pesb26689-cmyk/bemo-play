@@ -20,6 +20,36 @@ OUT = '/tmp/notification-shot'
 os.makedirs(OUT, exist_ok=True)
 DEVICE_DIR = '/sdcard/Music'
 
+def load(module_name, filename):
+    spec = importlib.util.spec_from_file_location(module_name, os.path.join(HERE, filename))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def start_playback():
+    """Start a real track: the shuffle-all broadcast, and if that does not take, the first row."""
+    ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT),
+           '-a', 'com.lostf1sh.pixelplayeross.ACTION_SHUFFLE_ALL')
+    time.sleep(9)
+    st, name, pos = ep.playback()
+    ep.log('after shuffle-all: %s %s pos=%s' % (st, name, pos))
+    if 'PLAYING' in str(st) or 'PLAYING' in str(name):
+        return True
+    ep.log('shuffle-all did not start playback, falling back to the first library row')
+    ep.ensure_home()
+    if not ep.tap('library', wait=5, optional=True):
+        ep.tap('\u0627\u0644\u0645\u0643\u062a\u0628\u0629', wait=5, optional=True)
+    rows = ep.wait_for_songs()
+    ep.log('song rows visible: %d' % len(rows))
+    if not rows:
+        return False
+    ep.tap_node(rows[0], wait=6)
+    st, name, pos = ep.playback()
+    ep.log('after tapping the row: %s %s pos=%s' % (st, name, pos))
+    return name in ('PLAYING', 'BUFFERING', 'PAUSED')
+
+
 COVER = os.path.join(HERE, '..', 'assets', 'track-cover.png')
 DURATION = 237
 
@@ -91,9 +121,15 @@ def main():
         ep.shot('00-launch-failed')
         return 1
     time.sleep(2)
-    ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT),
-           '-a', 'com.lostf1sh.pixelplayeross.ACTION_SHUFFLE_ALL')
-    time.sleep(9)
+    # A fresh install opens on the first-run wizard; until it is answered there is no library.
+    promo = load('promo_capture', 'promo-capture.py')
+    if not promo.run_wizard_localized(max_iterations=25):
+        ep.log('note: the first-run wizard did not finish on its own')
+        ep.shot('00-wizard-stuck')
+    if not start_playback():
+        ep.log('FAIL: playback did not start')
+        ep.shot('00-playback-failed')
+        return 1
     st, name, pos = ep.playback()
     ep.log('playing: %s %s pos=%s' % (st, name, pos))
 
