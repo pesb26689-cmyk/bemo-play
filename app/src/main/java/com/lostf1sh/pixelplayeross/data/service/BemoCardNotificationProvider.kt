@@ -141,7 +141,6 @@ class BemoCardNotificationProvider(
             .setOngoing(player.isPlaying || player.playWhenReady)
             .setCustomContentView(compact)
             .setCustomBigContentView(full)
-            .setStyle(android.app.Notification.DecoratedCustomViewStyle())
             .setDeleteIntent(actionFactory.createNotificationDismissalIntent(mediaSession))
 
         val notification = builder.build()
