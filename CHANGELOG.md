@@ -9,6 +9,11 @@ All notable changes to Bemo Play are documented here.
 - The licenses and attribution screen is gone: its row in About, its entry in the settings search and the screen itself were removed, so the interface no longer lists package names, versions, fonts or bundled data. The licence text and the third-party notices stay in the source repository, where the licence requires them.
 - This build also carries the player card and notification work listed under 0.5.2, which was never published as its own release.
 
+### Search
+
+- Searching by words works again. A library whose search index was never created, or never filled, made every search come back empty: the index query failed and took the plain substring search down with it. The index is now created and filled when the app opens, and the substring search answers on its own even when the index cannot.
+- Arabic words, fragments of words, a word from the middle of a title, the artist name and two words in either order all find the track.
+
 ## 0.5.2
 
 ### Player
