@@ -140,12 +140,14 @@ def settings_search_pass():
 # Queries that must find the seeded track, and one that must not. The title is
 # "Bemo Test Track" and the artist "Bemo Play", so this covers a first word, a middle word,
 # fragments of words, the artist and two words in both orders.
+# The artist is left out on purpose: the test file this script seeds carries a title tag but no
+# artist tag, so an artist search would prove nothing about the app. The artist is covered by the
+# DAO tests, which set one.
 SEARCH_QUERIES = [
     ('bemo', True),
     ('test', True),
     ('emo', True),
     ('rack', True),
-    ('play', True),
     ('bemo test', True),
     ('test bemo', True),
     ('bemo track', True),
@@ -163,9 +165,13 @@ def result_rows(root):
     """
     rows = []
     for n in nodes(root):
-        if n['cy'] > state['h'] * 0.85:
+        # The player docked at the bottom shows the same title as a result row, and so does the
+        # mini player's accessibility description, so neither counts as a search result.
+        if not (state['h'] * 0.2 < n['cy'] < state['h'] * 0.8):
             continue
         hay = (n['text'] + ' ' + n['desc']).lower()
+        if 'player sheet' in hay or 'album art' in hay or 'more options' in hay:
+            continue
         squeezed = hay.replace(' ', '')
         if TRACK_TITLE in hay or TRACK_TITLE.replace(' ', '') in squeezed:
             rows.append(n)
