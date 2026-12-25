@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.service
 
 import android.app.Notification
+import android.os.Build
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -180,6 +181,14 @@ class BemoCardNotificationProvider(
             R.id.bemo_card_play,
             if (playing) R.drawable.rounded_pause_filled_24 else R.drawable.rounded_play_arrow_filled_24
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setContentDescription(
+                R.id.bemo_card_play,
+                context.getString(
+                    if (playing) R.string.notification_action_pause else R.string.notification_action_play
+                )
+            )
+        }
         val favorite = isFavorite(player.currentMediaItem?.mediaId)
         views.setImageViewResource(
             R.id.bemo_card_favorite,

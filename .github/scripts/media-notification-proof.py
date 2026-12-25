@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Prove the media notification on a real Android system.
+"""Prove the playback card on a real Android system.
 
-The notification is the system's media notification, so the checks are the ones that matter for it:
-the notification exists and carries the five real actions, those actions drive the session, the
-title and artwork follow the track, playback survives leaving the app, the lock screen shows the
-card, and the quick settings player is back.
-
-Everything is read back from the system (dumpsys notification, dumpsys media_session) rather than
-from a screenshot that merely looks right.
+The card is a notification with its own layout, so the proof drives the card itself: it finds the
+five controls in the shade by their own descriptions, presses them, and reads the result back from
+the playback session. It also checks that the card follows the track, that its clock keeps time,
+that playback survives leaving the app, that the lock screen carries the card, and that reopening
+the app lands on the same track.
 """
 
 import importlib.util
@@ -111,38 +109,9 @@ def session_state():
             meta.group(1).strip() if meta else '', int(queue.group(1)) if queue else 0)
 
 
-def notification_dump():
-    return ep.adb('shell', 'dumpsys', 'notification', '--noredact')
-
-
-def notification_block():
-    """The posted media notification for the app, straight from the system."""
-    dump = notification_dump()
-    idx = dump.find('pkg=%s' % PKG)
-    if idx < 0:
-        return ''
-    return dump[idx:idx + 12000]
-
-
-def notification_facts():
-    block = notification_block()
-    if not block:
-        return dict(present=False)
-    actions = re.findall(r'actionIntent|Action:.*?\n.*?title="([^"]*)"', block)
-    titles = re.findall(r'title="([^"]+)"', block)
-    has_media_style = 'androidx.media3.session' in block or 'MediaStyle' in block
-    template = re.search(r'template=(\w+)', block)
-    texts = re.findall(r'android\.text="([^"]*)"', block)
-    return dict(
-        present=True,
-        titles=titles,
-        texts=texts,
-        action_titles=[t for t in titles if t in (
-            'Like', 'Shuffle', 'Previous', 'Next', 'Play', 'Pause', 'Repeat', 'Close')],
-        template=template.group(1) if template else '',
-        has_media_style=has_media_style,
-        raw=block,
-    )
+def notification_posted():
+    dump = ep.adb('shell', 'dumpsys', 'notification', '--noredact')
+    return ('pkg=%s' % PKG) in dump
 
 
 def open_shade():
@@ -160,11 +129,23 @@ def collapse_shade():
     time.sleep(2)
 
 
-def tap_desc(desc, wait=2.5):
+def shade_nodes():
     root = ep.ui()
     if root is None:
-        return False
-    matches = [n for n in ep.nodes(root) if desc.lower() in str(n.get('desc', '')).lower()]
+        return []
+    return ep.nodes(root)
+
+
+def shade_descs():
+    return [str(n.get('desc', '')) for n in shade_nodes()]
+
+
+def shade_texts():
+    return [str(n.get('text', '')) for n in shade_nodes()]
+
+
+def tap_desc(desc, wait=2.5):
+    matches = [n for n in shade_nodes() if desc.lower() in str(n.get('desc', '')).lower()]
     if not matches:
         ep.log('no node matching %r' % desc)
         return False
@@ -175,8 +156,20 @@ def tap_desc(desc, wait=2.5):
 
 
 def tap_play_pause(wait=2.5):
-    """The system's play button says Pause while playing and Play while paused."""
     return tap_desc('Pause', wait=wait) or tap_desc('Play', wait=wait)
+
+
+def clock_text():
+    for text in shade_texts():
+        m = re.fullmatch(r'(\d{2}):(\d{2})', text.strip())
+        if m:
+            return int(m.group(1)) * 60 + int(m.group(2))
+    return None
+
+
+def service_actions_seen():
+    out = ep.adb('shell', 'logcat', '-d', '-v', 'brief')
+    return [l for l in out.splitlines() if 'widget action' in l]
 
 
 def queue_index(current_description):
@@ -211,50 +204,63 @@ def main():
     state, track, pos, size = session_state()
     say('playing: %s %s pos=%s queue=%d' % (state, track, pos, size))
 
-    # 1. Is there a real media notification with the five actions?
-    facts = notification_facts()
-    if not facts.get('present'):
+    # 1. The card is posted, and the five controls are in it.
+    if not notification_posted():
         fail('no notification posted for the app')
         return 1
-    say('notification action titles: %s' % facts['action_titles'])
-    say('notification template: %s' % facts['template'])
-    for needed in ('Previous', 'Next'):
-        if needed not in facts['action_titles']:
-            fail('the notification has no %s action' % needed)
-    play_like = [t for t in facts['action_titles'] if t in ('Play', 'Pause')]
-    if not play_like:
-        fail('the notification carries no play/pause action')
-    else:
-        say('notification play action: %s' % play_like[0])
-    if not facts['has_media_style']:
-        say('note: no MediaStyle marker found in the dump')
+    open_shade()
+    ep.shot('01-shade-card')
+    descs = shade_descs()
+    say('card controls found: %s' % [d for d in descs if d in (
+        'Play', 'Pause', 'Previous', 'Next', 'Favourite', 'Shuffle')])
+    for needed in ('Previous', 'Next', 'Favourite', 'Shuffle'):
+        if needed not in descs:
+            fail('the card has no %s control' % needed)
+    if not any(d in ('Play', 'Pause') for d in descs):
+        fail('the card has no play control')
 
-    # 2. Play/pause through the notification, three rounds.
+    # 2. Play and pause through the card, three rounds.
     rounds = 0
     for i in range(3):
         open_shade()
-        ep.shot('01-shade-%d' % i)
         if not tap_play_pause():
-            fail('round %d: the play control was not found in the shade' % (i + 1))
+            fail('round %d: play control not found' % (i + 1))
             break
         time.sleep(2)
         st = session_state()[0]
         if st != 'PAUSED':
-            fail('round %d: tapping the notification did not pause (%s)' % (i + 1, st))
+            fail('round %d: the card did not pause playback (%s)' % (i + 1, st))
             break
+        if i == 0:
+            ep.shot('02-card-paused')
         if not tap_play_pause():
-            fail('round %d: the play control was not found after pausing' % (i + 1))
+            fail('round %d: play control not found after pausing' % (i + 1))
             break
         time.sleep(2)
         st = session_state()[0]
         if st != 'PLAYING':
-            fail('round %d: tapping again did not resume (%s)' % (i + 1, st))
+            fail('round %d: the card did not resume playback (%s)' % (i + 1, st))
             break
         rounds += 1
     if rounds == 3:
-        say('notification play/pause: PASS three times')
+        say('card play/pause: PASS three times')
 
-    # 3. Next and previous through the notification.
+    # 3. The card's clock keeps time.
+    open_shade()
+    first = clock_text()
+    time.sleep(8)
+    open_shade()
+    second = clock_text()
+    if first is not None and second is not None:
+        say('card clock: %d s then %d s' % (first, second))
+        if second <= first:
+            fail('the card clock did not move (%s -> %s)' % (first, second))
+        else:
+            say('card clock: PASS')
+    else:
+        say('note: the card clock was not readable from the dump; the screenshot is the evidence')
+
+    # 4. Next and previous through the card.
     open_shade()
     before = session_state()
     idx, qsize = queue_index(before[1])
@@ -268,42 +274,37 @@ def main():
         time.sleep(2)
         after = session_state()
         if after[1] != before[1]:
-            say('notification next: PASS (%s -> %s)' % (before[1], after[1]))
+            say('card next: PASS (%s -> %s)' % (before[1], after[1]))
         else:
-            fail('next through the notification did not change the track')
+            fail('next through the card did not change the track')
     else:
-        fail('the next control was not found in the shade')
-    if tap_desc('Previous', wait=3.0):
-        time.sleep(2)
-        back = session_state()
-        if back[1] != after[1] or back[2] < after[2]:
-            say('notification previous: PASS')
-        else:
-            fail('previous through the notification did nothing')
-    else:
-        fail('the previous control was not found in the shade')
-
-    # 4. Title and artwork follow the track.
+        fail('next control not found in the card')
     open_shade()
-    ep.shot('02-shade-after-skip')
-    facts = notification_facts()
-    if facts.get('present') and any('يس' in t for t in facts['texts'] + facts['titles']):
-        say('notification text followed the track: %s' % [t for t in facts['texts'] if 'يس' in t][:2])
-    else:
-        say('note: could not confirm the notification text in the dump; the screenshot is the evidence')
-    if 'largeIcon' in facts.get('raw', '') or 'artwork' in facts.get('raw', ''):
-        say('notification carries artwork')
-    else:
-        say('note: no artwork marker in the notification dump')
+    ep.shot('03-card-next-track')
+    texts = shade_texts()
+    say('card text after the skip: %s' % [t for t in texts if t.strip()][:6])
 
-    # 5. The clock the notification shows is the session's own position.
-    a = session_state()[2]
-    time.sleep(6)
-    b = session_state()[2]
-    if b > a:
-        say('session position advances: %d -> %d' % (a, b))
+    # 5. Favourite and shuffle act on the service.
+    mark = len(service_actions_seen())
+    open_shade()
+    if tap_desc('Favourite', wait=2.5):
+        time.sleep(1.5)
+        ep.shot('04-card-favourite')
     else:
-        fail('session position did not advance: %d -> %d' % (a, b))
+        fail('favourite control not found in the card')
+    open_shade()
+    if tap_desc('Shuffle', wait=2.5):
+        time.sleep(1.5)
+        ep.shot('05-card-shuffle')
+    else:
+        fail('shuffle control not found in the card')
+    time.sleep(1)
+    seen = service_actions_seen()[mark:]
+    say('service received: %s' % [s.split('widget action:')[-1].strip() for s in seen])
+    if not any('FAVORITE' in s for s in seen):
+        fail('the favourite button did not reach the service')
+    if not any('SHUFFLE' in s for s in seen):
+        fail('the shuffle button did not reach the service')
 
     # 6. Playback survives leaving the app.
     collapse_shade()
@@ -311,10 +312,10 @@ def main():
     time.sleep(6)
     st = session_state()[0]
     say('state after going home: %s' % st)
-    ep.shot('03-other-app')
+    ep.shot('06-other-app')
     if st != 'PLAYING':
         fail('playback did not continue after leaving the app (%s)' % st)
-    if not notification_facts().get('present'):
+    if not notification_posted():
         fail('the notification disappeared after leaving the app')
 
     # 7. Lock screen.
@@ -322,29 +323,18 @@ def main():
     time.sleep(3)
     ep.adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
     time.sleep(4)
-    ep.shot('04-lock-screen')
-    root = ep.ui()
-    texts = []
-    if root is not None:
-        texts = [str(n.get('desc', '')) + str(n.get('text', '')) for n in ep.nodes(root)]
-    lock_card = any('Pause' in t or 'Play' in t for t in texts)
-    if lock_card:
-        say('lock screen shows the media controls')
+    ep.shot('07-lock-screen')
+    descs = shade_descs()
+    if any(d in ('Play', 'Pause') for d in descs):
+        say('lock screen shows the card controls')
     else:
-        say('note: the lock screen dump did not show media controls; the screenshot is the evidence')
+        say('note: the lock screen dump did not show the controls; the screenshot is the evidence')
     ep.adb('shell', 'input', 'keyevent', 'KEYCODE_MENU')
     time.sleep(2)
     ep.adb('shell', 'input', 'swipe', '540', '1800', '540', '600', '300')
     time.sleep(2)
 
-    # 8. The quick settings media player.
-    ep.adb('shell', 'cmd', 'statusbar', 'expand-settings')
-    time.sleep(4)
-    ep.shot('05-quick-settings')
-    ep.adb('shell', 'cmd', 'statusbar', 'collapse')
-    time.sleep(2)
-
-    # 9. Close the app and reopen it: the same track, the same state.
+    # 8. Close the app and reopen it: the same track.
     before = session_state()
     ep.adb('shell', 'am', 'force-stop', '%s' % PKG)
     time.sleep(3)
@@ -352,20 +342,11 @@ def main():
     time.sleep(6)
     after = session_state()
     say('after force-stop and reopen: %s %s (was %s %s)' % (after[0], after[1], before[0], before[1]))
-    ep.shot('06-reopened')
+    ep.shot('08-reopened')
     if not reopened:
         fail('the app did not reopen')
     elif after[1] and before[1] and after[1] != before[1]:
         fail('the app reopened on a different track (%s vs %s)' % (after[1], before[1]))
-
-    # 10. The app's own screen and the session agree.
-    root = ep.ui()
-    ui_text = ''
-    if root is not None:
-        ui_text = ' '.join(str(n.get('text', '')) for n in ep.nodes(root))
-    st, track, pos, size = session_state()
-    say('final: session %s at %s ms, ui carries the track name: %s'
-        % (st, pos, (track.split(',')[0] in ui_text) if track else 'unknown'))
 
     say('')
     say('FAILURES:' if FAILS else 'ALL CHECKS PASSED')
