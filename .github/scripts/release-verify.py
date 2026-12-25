@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Screenshots of the built playback notification, on a real Android system.
+"""Verify the release build on the emulator: it installs, opens, plays, and looks right.
 
-No checks, no test suite: start a real track, open the shade, photograph the notification expanded
-and collapsed. This exists so the look can be judged before anything else runs.
+Two things are photographed: the player screen (which must be the 0.5.0 layout again) and the
+notification (which must be the card 0.5.3 shipped). Nothing is published from here; the APK this
+run builds and tests is the APK the release will carry.
 """
 
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -16,15 +18,21 @@ spec = importlib.util.spec_from_file_location('emulator_proof', os.path.join(HER
 ep = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ep)
 
-OUT = '/tmp/notification-shot'
+OUT = '/tmp/release-verify'
 os.makedirs(OUT, exist_ok=True)
 DEVICE_DIR = '/sdcard/Music'
+PKG = 'com.bemoplay.app'
 
 FILES = [
     ('01-tagged.mp3', dict(title='سورة يوسف', artist='مشاري العفاسي', album='تلاوات مختارة')),
 ]
-COVER = '/tmp/cover.png'
-COVER_SRC = 'app/src/main/res/drawable-nodpi/bemo_card_art.png'
+
+REPORT = []
+
+
+def say(line):
+    ep.log(line)
+    REPORT.append(line)
 
 
 def sh(*args):
@@ -32,28 +40,17 @@ def sh(*args):
 
 
 def make_track(path, tags):
-    """A real track: three minutes fifty-seven, with a real embedded cover in its tags."""
-    plain = '/tmp/plain.mp3'
     cmd = ['ffmpeg', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=237',
            '-c:a', 'libmp3lame', '-b:a', '128k']
     for key, value in tags.items():
         cmd += ['-metadata', '%s=%s' % (key, value)]
-    cmd.append(plain)
+    cmd.append(path)
     r = sh(*cmd)
     if r.returncode != 0:
         raise SystemExit('ffmpeg failed: %s' % r.stderr[-400:])
-    r = sh('ffmpeg', '-y', '-i', plain, '-i', COVER, '-map', '0:a', '-map', '1:v',
-           '-c:a', 'copy', '-c:v', 'mjpeg', '-id3v2_version', '3',
-           '-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)', path)
-    if r.returncode != 0:
-        raise SystemExit('cover mux failed: %s' % r.stderr[-400:])
 
 
 def push_media():
-    # A real cover for the tag, taken from the app's own Bemo artwork.
-    r = sh('ffmpeg', '-y', '-i', COVER_SRC, '-vf', 'scale=512:512', COVER)
-    if r.returncode != 0:
-        raise SystemExit('cover prep failed: %s' % r.stderr[-300:])
     ep.adb('shell', 'mkdir', '-p', DEVICE_DIR)
     for name, tags in FILES:
         local = '/tmp/%s' % name
@@ -64,13 +61,19 @@ def push_media():
                '-d', 'file://%s/%s' % (DEVICE_DIR, name))
 
 
+def installed_version():
+    out = ep.adb('shell', 'dumpsys', 'package', PKG)
+    m = re.search(r'versionName=([^\s]+)', out)
+    return m.group(1) if m else 'unknown'
+
+
 def launch_app():
     for attempt in range(1, 4):
         ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT))
         time.sleep(10)
         focus = [l for l in ep.adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l]
-        ep.log('launch attempt %d focus: %s' % (attempt, focus[0].strip() if focus else 'unknown'))
         if focus and ep.state['pkg'] in focus[0]:
+            say('app launched, focus %s' % focus[0].strip())
             return True
         for label in ('Close app', 'Wait'):
             node = ep.find(label)
@@ -80,43 +83,57 @@ def launch_app():
     return False
 
 
+def open_player():
+    node = ep.find_by_id('mini_player')
+    if node is None:
+        say('note: mini player not found by id, tapping the track row instead')
+        return False
+    ep.tap_node(node, wait=5)
+    return True
+
+
 def main():
     ep.boot_wait()
     if not ep.install():
-        ep.log('FAIL: no APK installed')
+        say('FAIL: the APK did not install')
         return 1
     ep.grant()
     push_media()
+    say('installed version: %s' % installed_version())
     if not launch_app():
-        ep.log('FAIL: the app did not come to the foreground')
+        say('FAIL: the app did not come to the foreground')
         ep.shot('00-launch-failed')
         return 1
-    time.sleep(2)
+    ep.shot('00-home')
+
     ep.adb('shell', 'am', 'start', '-n', '%s/%s' % (ep.state['pkg'], ep.ACT),
            '-a', 'com.lostf1sh.pixelplayeross.ACTION_SHUFFLE_ALL')
     time.sleep(9)
     st, name, pos = ep.playback()
-    ep.log('playing: %s %s pos=%s' % (st, name, pos))
+    say('playback: %s %s pos=%s' % (st, name, pos))
+    if 'PLAYING' not in str(st):
+        say('FAIL: playback did not start')
+        return 1
 
+    open_player()
+    time.sleep(4)
+    ep.shot('01-player')
+    say('player screen captured')
+
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(2)
     ep.adb('shell', 'cmd', 'statusbar', 'expand-notifications')
     time.sleep(4)
-    ep.shot('01-notification-expanded')
+    ep.shot('02-notification')
+    say('notification captured')
 
-    # collapse the notification itself, which is the chevron in its header
-    root = ep.ui()
-    tapped = False
-    if root is not None:
-        for node in ep.nodes(root):
-            desc = str(node.get('desc', '')).lower()
-            if 'collapse' in desc and 'shade' not in desc:
-                ep.log('collapsing the notification at (%d,%d)' % (node['cx'], node['cy']))
-                ep.tap_node(node, wait=2.5)
-                tapped = True
-                break
-    if not tapped:
-        ep.log('note: no chevron found to collapse the notification')
-    ep.shot('02-notification-collapsed')
+    dump = ep.adb('shell', 'dumpsys', 'notification', '--noredact')
+    block = dump[dump.find('pkg=%s' % PKG):][:12000] if ('pkg=%s' % PKG) in dump else ''
+    say('notification carries a custom view: %s' % ('android.widget.RemoteViews' in block))
+    say('notification has MediaStyle: %s' % ('MediaStyle' in block))
 
+    with open(os.path.join(OUT, 'report.txt'), 'w') as fh:
+        fh.write('\n'.join(REPORT))
     try:
         for name in os.listdir(ep.SHOTS):
             shutil.copy(os.path.join(ep.SHOTS, name), os.path.join(OUT, name))

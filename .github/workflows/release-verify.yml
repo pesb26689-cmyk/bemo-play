@@ -1,4 +1,4 @@
-name: Notification shot
+name: Release verify
 
 on:
   workflow_dispatch:
@@ -7,8 +7,8 @@ permissions:
   contents: read
 
 jobs:
-  record:
-    name: Notification screenshot
+  verify:
+    name: Build the signed APK and verify it on the emulator
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -32,7 +32,6 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          ffmpeg -version | head -2
 
       - name: Assemble the signed release APK
         env:
@@ -71,6 +70,7 @@ jobs:
             echo "release build failed after 3 attempts"
             exit 1
           fi
+          ls -la app/build/outputs/apk/release/
 
       - name: Enable KVM
         run: |
@@ -80,7 +80,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -la /dev/kvm
 
-      - name: Capture the notification
+      - name: Verify on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -89,12 +89,19 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader
-          script: python3 .github/scripts/notification-shot.py
+          script: python3 .github/scripts/release-verify.py
 
-      - name: Upload the proof
+      - name: Upload the tested APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: notification-shot
-          path: /tmp/notification-shot
+          name: release-verify
+          path: /tmp/release-verify
           if-no-files-found: warn
