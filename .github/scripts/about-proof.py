@@ -11,6 +11,7 @@ Helpers are reused from emulator-proof.py so every tap still comes from a uiauto
 
 import importlib.util
 import os
+import re
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -136,6 +137,66 @@ def settings_search_pass():
     ep.back_until_home()
 
 
+# Queries that must find the seeded track, and one that must not. The title is
+# "Bemo Test Track" and the artist "Bemo Play", so this covers a first word, a middle word,
+# fragments of words, the artist and two words in both orders.
+SEARCH_QUERIES = [
+    ('bemo', True),
+    ('test', True),
+    ('emo', True),
+    ('rack', True),
+    ('play', True),
+    ('bemo test', True),
+    ('test bemo', True),
+    ('zzzz', False),
+]
+TRACK_TITLE = 'bemo test track'
+
+
+def result_rows(root):
+    """Track rows on the search screen, ignoring the mini player docked at the bottom."""
+    rows = []
+    for n in nodes(root):
+        if n['cy'] > state['h'] * 0.85:
+            continue
+        hay = (n['text'] + ' ' + n['desc']).lower()
+        if TRACK_TITLE in hay:
+            rows.append(n)
+    return rows
+
+
+def clear_search_field():
+    adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
+    adb('shell', 'input', 'keyevent', *(['KEYCODE_DEL'] * 40))
+
+
+def search_pass():
+    ep.back_until_home()
+    if not (ep.tap_bottom('search') or tap('search')):
+        FAILURES.append('could not open the search tab')
+        log('FAIL search tab not reachable')
+        return
+    time.sleep(2)
+    for query, expected in SEARCH_QUERIES:
+        clear_search_field()
+        time.sleep(0.6)
+        # A space has to reach the device as %s, which is what input text understands.
+        adb('shell', 'input', 'text', query.replace(' ', '%s'))
+        time.sleep(3.5)
+        root = ui(tries=4)
+        rows = result_rows(root)
+        name = '60-search-' + re.sub(r'[^a-z0-9]+', '-', query).strip('-')
+        save(name + '.xml', ET.tostring(root, encoding='unicode'))
+        shot(name)
+        found = len(rows) > 0
+        log('search %r -> %d result rows (expected %s)'
+            % (query, len(rows), 'some' if expected else 'none'))
+        if found != expected:
+            FAILURES.append('search %r returned %d rows, expected %s'
+                            % (query, len(rows), 'some' if expected else 'none'))
+    ep.back_until_home()
+
+
 def main():
     ep.make_tone()
     ep.boot_wait()
@@ -198,6 +259,9 @@ def main():
     if not played or n2 not in ('PLAYING', 'BUFFERING'):
         FAILURES.append('playback did not start (state=%s)' % n2)
 
+    # Search by words, the second thing this release has to prove.
+    search_pass()
+
     # English About.
     about_pass('70-en', 'settings', 'about bemo play')
     settings_search_pass()
@@ -224,7 +288,7 @@ def main():
     if FAILURES:
         log('RESULT FAIL: ' + ' | '.join(FAILURES))
         return 1
-    log('RESULT PASS: about screen clean in English and Arabic, playback works, no crash')
+    log('RESULT PASS: search answers by word, partial word and two words; about screen clean in English and Arabic; playback works; no crash')
     return 0
 
 

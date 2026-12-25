@@ -26,6 +26,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -547,5 +548,65 @@ class MusicDaoTest {
         assertEquals(listOf(3L), songIdsInGenre("Electro"))
         assertEquals(listOf(4L, 5L), songIdsInGenre("K-Pop"))
         assertEquals(listOf(4L, 5L), songIdsInGenre(kelvinKPop))
+    }
+
+    @Test
+    fun searchByWordsFindsMiddlePartialMultiWordAndArabic() = runTest {
+        insertSongsWithParents(
+            listOf(
+                createSongEntity(31L, "Bemo Test Track", "Bemo Play", "Bemo Album", "/music/bemo31.wav"),
+                createSongEntity(
+                    32L,
+                    "أغنية تجربة",
+                    "بلال محمد",
+                    "ألبوم تجربة",
+                    "/music/ar32.wav",
+                    artistId = 102L,
+                    albumId = 202L
+                )
+            )
+        )
+
+        suspend fun titles(query: String): List<String> =
+            musicDao.searchSongsLimited(query, emptyList(), false, 50).first().map { it.title }
+
+        // A word from the middle of the title, and fragments of words.
+        assertTrue("word in the middle", titles("test").contains("Bemo Test Track"))
+        assertTrue("partial word", titles("emo").contains("Bemo Test Track"))
+        assertTrue("partial word at the end", titles("rack").contains("Bemo Test Track"))
+        // The artist, not just the title.
+        assertTrue("artist word", titles("play").contains("Bemo Test Track"))
+        // Two words, in order and reversed.
+        assertTrue("two words", titles("bemo test").contains("Bemo Test Track"))
+        assertTrue("two words reversed", titles("test bemo").contains("Bemo Test Track"))
+        // Arabic words, a fragment of one, and the Arabic artist.
+        assertTrue("arabic first word", titles("أغنية").contains("أغنية تجربة"))
+        assertTrue("arabic second word", titles("تجربة").contains("أغنية تجربة"))
+        assertTrue("arabic partial word", titles("أغني").contains("أغنية تجربة"))
+        assertTrue("arabic artist", titles("بلال").contains("أغنية تجربة"))
+        // A word that is not in the library stays out.
+        assertTrue("absent word returns nothing", titles("zzzz").isEmpty())
+    }
+
+    @Test
+    fun searchStillAnswersWhenTheSearchIndexIsEmptyOrMissing() = runTest {
+        insertSongsWithParents(
+            listOf(
+                createSongEntity(41L, "Bemo Test Track", "Bemo Play", "Bemo Album", "/music/bemo41.wav")
+            )
+        )
+
+        suspend fun titles(query: String): List<String> =
+            musicDao.searchSongsLimited(query, emptyList(), false, 50).first().map { it.title }
+
+        assertTrue("indexed", titles("test").contains("Bemo Test Track"))
+
+        // An index that never got filled: the song is still in the table and must still be found.
+        db.openHelper.writableDatabase.execSQL("DELETE FROM songs_fts")
+        assertTrue("empty index", titles("test").contains("Bemo Test Track"))
+
+        // An index that cannot answer at all must not take the fallback down with it.
+        db.openHelper.writableDatabase.execSQL("DROP TABLE songs_fts")
+        assertTrue("missing index", titles("bemo").contains("Bemo Test Track"))
     }
 }

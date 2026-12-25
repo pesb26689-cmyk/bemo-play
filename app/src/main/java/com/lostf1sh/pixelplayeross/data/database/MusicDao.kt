@@ -10,6 +10,7 @@ import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.lostf1sh.pixelplayeross.utils.AudioMeta
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 
 private val SONG_SEARCH_QUERY_TOKEN_REGEX = Regex("""[\p{L}\p{N}]+""")
@@ -588,11 +589,14 @@ interface MusicDao {
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>> {
+        // A search index that cannot answer must not take the LIKE results down with it: the
+        // combined flow fails as a whole when either side throws, which reads to the user as
+        // "search is broken" even though every song is still in the table.
         val ftsFlow = searchSongsMatch(
             matchQuery = buildSongSearchMatchQuery(query),
             allowedParentDirs = allowedParentDirs,
             applyDirectoryFilter = applyDirectoryFilter
-        )
+        ).catch { emit(emptyList()) }
         val likeFlow = searchSongsLike(
             query = query.trim(),
             allowedParentDirs = allowedParentDirs,
@@ -1088,7 +1092,7 @@ interface MusicDao {
             allowedParentDirs = allowedParentDirs,
             applyDirectoryFilter = applyDirectoryFilter,
             limit = limit
-        )
+        ).catch { emit(emptyList()) }
         val likeFlow = searchSongsLimitedLike(
             query = query.trim(),
             allowedParentDirs = allowedParentDirs,

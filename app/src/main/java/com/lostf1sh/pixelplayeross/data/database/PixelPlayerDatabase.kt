@@ -143,7 +143,35 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
                     installFavoriteSyncTriggers(db)
                     installSongsSearchSyncTriggers(db)
                 }
+
+                override fun onOpen(db: SupportSQLiteDatabase) {
+                    super.onOpen(db)
+                    // A database created before the search index existed, or one whose index never
+                    // got filled, makes every search come back empty: the FTS query throws or
+                    // matches nothing and the LIKE fallback cannot answer on its own. Both steps
+                    // below are idempotent and cost one catalog lookup, so they run on every open.
+                    installSongsSearchSyncTriggers(db)
+                    backfillSongsSearchIndex(db)
+                }
             }
+        }
+
+        /**
+         * Copies songs the search index does not know about into it. Only runs when the index is
+         * behind, so a healthy library pays one count query.
+         */
+        private fun backfillSongsSearchIndex(db: SupportSQLiteDatabase) {
+            val missing = db.query(
+                "SELECT (SELECT COUNT(*) FROM songs) - (SELECT COUNT(*) FROM songs_fts)"
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+            if (missing <= 0L) return
+            db.execSQL(
+                """
+                    INSERT INTO songs_fts(rowid, title, artist_name)
+                    SELECT id, title, artist_name FROM songs
+                    WHERE id NOT IN (SELECT rowid FROM songs_fts)
+                """.trimIndent()
+            )
         }
     }
 }
