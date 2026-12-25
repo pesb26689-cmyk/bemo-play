@@ -6,9 +6,9 @@ All notable changes to Bemo Play are documented here.
 
 ### Notification
 
-- The media card in the shade is his picture, not an imitation of it: a rendered plate carries the glass note, the flowing ribbons, the equalizer and the lit cyan-to-magenta rim, and the title, artist, seek row and five controls are drawn live on top of it.
-- The card keeps his picture's shape in the shade - the note on the left, the title and artist on the right, the seek row with both times, and the five controls with the play in its ring - instead of flattening into a notification-sized strip.
-- The system's decorated header is gone, so the card is not boxed inside a second frame.
+- The playback notification is the system's own media notification again, built from the playback session: the track's artwork, title and artist, a live progress bar, and the real actions - favourite, previous, play/pause, next, shuffle - with favourite and shuffle in the two slots the system media card shows beside the transport controls.
+- Because it is a real media notification, the lock screen, the quick settings player and Bluetooth buttons all work from the same session, and the notification updates itself when the track changes.
+- The picture-based card is gone: it could not carry real controls, and it took the system media controls away.
 
 ## 0.5.3
 

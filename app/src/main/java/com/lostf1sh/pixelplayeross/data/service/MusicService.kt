@@ -31,6 +31,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -742,51 +743,17 @@ class MusicService : MediaSessionService() {
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
 
-        val localOnlyProvider = LocalOnlyMediaNotificationProvider(
-            context = this,
-            onFavoriteToggle = {
-                mediaSession?.let { session ->
-                    val songId = session.player.currentMediaItem?.mediaId
-                    if (songId != null) {
-                        setCurrentSongFavoriteState(
-                            session = session,
-                            targetFavoriteState = !favoriteSongIds.contains(songId)
-                        )
-                    }
-                }
-            },
-            onShuffleToggle = {
-                mediaSession?.let { session ->
-                    session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
-                    refreshMediaSessionUi(session)
-                }
-            }
-        ).also {
-            it.setSmallIcon(R.drawable.ic_notification)
-        }
-        val bemoCardProvider = BemoCardNotificationProvider(this)
-        setMediaNotificationProvider(
-            if (BemoCardNotificationProvider.ENABLED) bemoCardProvider else localOnlyProvider
-        )
-        if (BemoCardNotificationProvider.ENABLED) {
-            serviceScope.launch {
-                while (true) {
-                    delay(1_000L)
-                    // One failing update must not end the loop: a cancelled coroutine is exactly
-                    // how the card's clock froze while playback carried on.
-                    try {
-                        val player = mediaSession?.player ?: continue
-                        if (player.playWhenReady || player.isPlaying) {
-                            bemoCardProvider.tickProgress(player.currentPosition, player.duration)
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.tag(TAG).w(e, "card progress update failed")
-                    }
-                }
-            }
-        }
+        // The system's own media notification, built from this session by Media3: artwork, title,
+        // artist, live progress and the real actions, with the same session behind the lock screen,
+        // the quick settings player and Bluetooth. A custom RemoteViews picture cannot carry any of
+        // that: Android draws media notifications itself, and a picture takes the system media
+        // controls away.
+        val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
+            .setChannelId(getString(R.string.notification_channel_music_id))
+            .setChannelName(R.string.notification_channel_music_name)
+            .build()
+            .also { it.setSmallIcon(R.drawable.ic_notification) }
+        setMediaNotificationProvider(notificationProvider)
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
@@ -2560,7 +2527,7 @@ class MusicService : MediaSessionService() {
         )
             .setDisplayName("Like")
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_LIKE, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setSlots(CommandButton.SLOT_BACK)
             .build()
 
         val shuffleOn = isManualShuffleEnabled
@@ -2574,7 +2541,7 @@ class MusicService : MediaSessionService() {
         )
             .setDisplayName("Shuffle")
             .setSessionCommand(SessionCommand(shuffleCommandAction, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setSlots(CommandButton.SLOT_FORWARD)
             .build()
 
         val repeatButton = CommandButton.Builder(
