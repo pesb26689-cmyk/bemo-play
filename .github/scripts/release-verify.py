@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Verify the release build on the emulator: it installs, opens, plays, and looks right.
+"""Verify the release build on the emulator: it upgrades, installs, opens, plays, and looks right.
 
-Two things are photographed: the player screen (which must be the 0.5.0 layout again) and the
-notification (which must be the card 0.5.3 shipped). Nothing is published from here; the APK this
-run builds and tests is the APK the release will carry.
+Three things are checked: the build installs in place over the published 0.5.4 (the path the
+in-app updater takes), the player screen is the 0.5.0 layout, and the posted notification is the
+system media notification 0.5.0 shipped - MediaStyle, with no custom RemoteViews. Nothing is
+published from here; a failed check fails the run.
 """
 
 import importlib.util
@@ -122,14 +123,46 @@ def open_player():
     return True
 
 
+PUBLISHED_APK = ('https://github.com/pesb26689-cmyk/bemo-play/releases/download/'
+                 'v0.5.4/bemo-play.apk')
+
+
+def upgrade_from_published():
+    """Install the release he already has, so this build proves it updates in place.
+
+    The published 0.5.4 carries the release signing key, and so does this build, so installing on
+    top of it is the exact path the in-app updater takes. If the download or that first install
+    does not work the run says so and carries on with a clean install.
+    """
+    path = '/tmp/bemo-play-0.5.4.apk'
+    r = sh('curl', '-sSL', '--max-time', '300', '-o', path, PUBLISHED_APK)
+    if r.returncode != 0 or not os.path.exists(path) or os.path.getsize(path) < 10000000:
+        say('note: the published 0.5.4 could not be downloaded; the upgrade path is not exercised')
+        return False
+    out = ep.adb('install', '-r', path, timeout=300)
+    line = out.strip().splitlines()[-1] if out.strip() else 'no output'
+    if 'Success' not in out:
+        say('note: the published 0.5.4 did not install (%s); the upgrade path is not exercised' % line)
+        return False
+    say('published 0.5.4 installed first: %s' % line)
+    return True
+
+
 def main():
     ep.boot_wait()
+    upgraded = upgrade_from_published()
     if not ep.install():
         say('FAIL: the APK did not install')
         return 1
+    if upgraded:
+        say('upgrade check: this build installed in place over the published 0.5.4')
     ep.grant()
     push_media()
-    say('installed version: %s' % installed_version())
+    version = installed_version()
+    say('installed version: %s' % version)
+    if version != '0.5.5':
+        say('FAIL: the installed build reports %s, not 0.5.5' % version)
+        return 1
     if not launch_app():
         say('FAIL: the app did not come to the foreground')
         ep.shot('00-launch-failed')
@@ -163,9 +196,27 @@ def main():
     say('notification captured')
 
     dump = ep.adb('shell', 'dumpsys', 'notification', '--noredact')
-    block = dump[dump.find('pkg=%s' % PKG):][:12000] if ('pkg=%s' % PKG) in dump else ''
-    say('notification carries a custom view: %s' % ('android.widget.RemoteViews' in block))
-    say('notification has MediaStyle: %s' % ('MediaStyle' in block))
+    needle = 'pkg=%s' % PKG
+    blocks = []
+    at = 0
+    while True:
+        i = dump.find(needle, at)
+        if i < 0:
+            break
+        j = dump.find('pkg=', i + len(needle))
+        blocks.append(dump[i:j if j > 0 else i + 12000])
+        at = i + len(needle)
+    custom = any('android.widget.RemoteViews' in b for b in blocks)
+    media = any('MediaStyle' in b for b in blocks)
+    say('notification records for %s: %d' % (PKG, len(blocks)))
+    say('notification carries a custom view: %s' % custom)
+    say('notification has MediaStyle: %s' % media)
+    if not blocks:
+        say('FAIL: the app posted no notification')
+        return 1
+    if custom or not media:
+        say('FAIL: the posted notification is not the system media notification')
+        return 1
 
     with open(os.path.join(OUT, 'report.txt'), 'w') as fh:
         fh.write('\n'.join(REPORT))

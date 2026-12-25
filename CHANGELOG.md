@@ -2,6 +2,12 @@
 
 All notable changes to Bemo Play are documented here.
 
+## 0.5.5
+
+### Notification
+
+- The playback notification is the one 0.5.0 shipped again: the standard Android media notification with the track's artwork, title, artist and controls. The custom card that 0.5.3 and 0.5.4 posted is gone, and nothing else in the app changed from 0.5.4.
+
 ## 0.5.4
 
 ### Player
