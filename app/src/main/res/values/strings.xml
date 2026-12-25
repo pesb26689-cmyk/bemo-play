@@ -339,10 +339,4 @@
     <string name="artist_order_move_up">Move up</string>
     <string name="artist_order_move_down">Move down</string>
     <string name="artist_order_reset">Reset to name order</string>
-    <string name="notification_action_previous">Previous</string>
-    <string name="notification_action_play">Play</string>
-    <string name="notification_action_pause">Pause</string>
-    <string name="notification_action_next">Next</string>
-    <string name="notification_action_favorite">Favourite</string>
-    <string name="notification_action_shuffle">Shuffle</string>
 </resources>

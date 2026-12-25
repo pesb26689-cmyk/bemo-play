@@ -71,7 +71,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -742,51 +741,10 @@ class MusicService : MediaSessionService() {
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
 
-        val localOnlyProvider = LocalOnlyMediaNotificationProvider(
-            context = this,
-            onFavoriteToggle = {
-                mediaSession?.let { session ->
-                    val songId = session.player.currentMediaItem?.mediaId
-                    if (songId != null) {
-                        setCurrentSongFavoriteState(
-                            session = session,
-                            targetFavoriteState = !favoriteSongIds.contains(songId)
-                        )
-                    }
-                }
-            },
-            onShuffleToggle = {
-                mediaSession?.let { session ->
-                    session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
-                    refreshMediaSessionUi(session)
-                }
-            }
-        ).also {
+        val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
             it.setSmallIcon(R.drawable.ic_notification)
         }
-        val bemoCardProvider = BemoCardNotificationProvider(this)
-        setMediaNotificationProvider(
-            if (BemoCardNotificationProvider.ENABLED) bemoCardProvider else localOnlyProvider
-        )
-        if (BemoCardNotificationProvider.ENABLED) {
-            serviceScope.launch {
-                while (true) {
-                    delay(1_000L)
-                    // One failing update must not end the loop: a cancelled coroutine is exactly
-                    // how the card's clock froze while playback carried on.
-                    try {
-                        val player = mediaSession?.player ?: continue
-                        if (player.playWhenReady || player.isPlaying) {
-                            bemoCardProvider.tickProgress(player.currentPosition, player.duration)
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Timber.tag(TAG).w(e, "card progress update failed")
-                    }
-                }
-            }
-        }
+        setMediaNotificationProvider(localOnlyProvider)
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
