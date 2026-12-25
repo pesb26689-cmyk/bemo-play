@@ -211,8 +211,21 @@ class BemoCardNotificationProvider(
         )
     }
 
-    private fun fallbackArtwork(): Bitmap? =
-        ContextCompat.getDrawable(context, R.drawable.bemo_card_art)?.toBitmap()?.let { rounded(it) }
+    /**
+     * A file with no cover gets a plain music glyph, drawn from the app's own icon set. No branded
+     * picture stands in: the card is the app's UI, not a painting of one.
+     */
+    private fun fallbackArtwork(): Bitmap? = runCatching {
+        val size = (context.resources.displayMetrics.density * 96).toInt().coerceAtLeast(96)
+        val drawable = ContextCompat.getDrawable(context, R.drawable.rounded_music_note_24)
+            ?: return@runCatching null
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, size, size)
+        drawable.setTint(0xFFB9B2E8.toInt())
+        drawable.draw(canvas)
+        bitmap
+    }.getOrNull()
 
     private fun rounded(source: Bitmap): Bitmap {
         val size = minOf(source.width, source.height)
