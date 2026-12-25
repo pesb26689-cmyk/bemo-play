@@ -79,7 +79,6 @@ class BemoCardNotificationProvider(
         views.setOnClickPendingIntent(R.id.bemo_card_next, cardIntent(PlayerActions.NEXT, 12))
         views.setOnClickPendingIntent(R.id.bemo_card_favorite, cardIntent(PlayerActions.FAVORITE, 13))
         views.setOnClickPendingIntent(R.id.bemo_card_shuffle, cardIntent(PlayerActions.SHUFFLE, 14))
-        views.setOnClickPendingIntent(R.id.bemo_card_badge, cardIntent(PlayerActions.PLAY_PAUSE, 10))
 
         val openApp = PendingIntent.getActivity(
             context,
@@ -102,7 +101,8 @@ class BemoCardNotificationProvider(
             .setOngoing(player.isPlaying || player.playWhenReady)
             .setCustomContentView(views)
             .setCustomBigContentView(views)
-            .setStyle(android.app.Notification.DecoratedCustomViewStyle())
+            // No DecoratedCustomViewStyle: the system header it adds is the frame he called an edge.
+            // The card carries its own picture, title and controls.
             .setDeleteIntent(actionFactory.createNotificationDismissalIntent(mediaSession))
 
         val notification = builder.build()
