@@ -576,14 +576,19 @@ class MusicDaoTest {
         assertTrue("partial word at the end", titles("rack").contains("Bemo Test Track"))
         // The artist, not just the title.
         assertTrue("artist word", titles("play").contains("Bemo Test Track"))
-        // Two words, in order and reversed.
+        // Two words, in order, reversed, and apart from each other in the title.
         assertTrue("two words", titles("bemo test").contains("Bemo Test Track"))
         assertTrue("two words reversed", titles("test bemo").contains("Bemo Test Track"))
+        assertTrue("two words apart", titles("bemo track").contains("Bemo Test Track"))
+        assertTrue("two words apart reversed", titles("track bemo").contains("Bemo Test Track"))
+        assertTrue("two words split by the artist", titles("test play").contains("Bemo Test Track"))
         // Arabic words, a fragment of one, and the Arabic artist.
         assertTrue("arabic first word", titles("أغنية").contains("أغنية تجربة"))
         assertTrue("arabic second word", titles("تجربة").contains("أغنية تجربة"))
         assertTrue("arabic partial word", titles("أغني").contains("أغنية تجربة"))
         assertTrue("arabic artist", titles("بلال").contains("أغنية تجربة"))
+        assertTrue("arabic words apart", titles("تجربة أغنية").contains("أغنية تجربة"))
+        assertTrue("arabic title word with arabic artist", titles("أغنية بلال").contains("أغنية تجربة"))
         // A word that is not in the library stays out.
         assertTrue("absent word returns nothing", titles("zzzz").isEmpty())
     }
@@ -608,31 +613,5 @@ class MusicDaoTest {
         // An index that cannot answer at all must not take the fallback down with it.
         db.openHelper.writableDatabase.execSQL("DROP TABLE songs_fts")
         assertTrue("missing index", titles("bemo").contains("Bemo Test Track"))
-    }
-
-    @Test
-    fun searchMatchesWordsInAnyOrderAndReportsTheIndexOfTheLibrary() = runTest {
-        insertSongsWithParents(
-            listOf(
-                createSongEntity(51L, "Bemo Test Track", "Bemo Play", "Bemo Album", "/music/bemo51.wav")
-            )
-        )
-
-        val raw = db.openHelper.readableDatabase
-        val ftsRows = raw.query("SELECT COUNT(*) FROM songs_fts").use { if (it.moveToFirst()) it.getLong(0) else -1L }
-        fun matches(query: String): String = try {
-            raw.query("SELECT rowid FROM songs_fts WHERE songs_fts MATCH ?", arrayOf(query)).use { it.count.toString() }
-        } catch (e: Exception) {
-            "threw ${e.javaClass.simpleName}: ${e.message}"
-        }
-        val diagnostics = "ftsRows=$ftsRows match(test*)=${matches("test*")} " +
-            "match(bemo* AND test*)=${matches("bemo* AND test*")} " +
-            "match(أغنية*)=${matches("أغنية*")}"
-
-        val reversed = musicDao.searchSongsLimited("test bemo", emptyList(), false, 50).first().map { it.title }
-        assertTrue(
-            "$diagnostics reversed=$reversed",
-            reversed.contains("Bemo Test Track")
-        )
     }
 }

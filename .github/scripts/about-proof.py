@@ -148,6 +148,8 @@ SEARCH_QUERIES = [
     ('play', True),
     ('bemo test', True),
     ('test bemo', True),
+    ('bemo track', True),
+    ('track bemo', True),
     ('zzzz', False),
 ]
 TRACK_TITLE = 'bemo test track'

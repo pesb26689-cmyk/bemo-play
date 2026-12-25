@@ -10,8 +10,8 @@ import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.lostf1sh.pixelplayeross.utils.AudioMeta
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 
 private val SONG_SEARCH_QUERY_TOKEN_REGEX = Regex("""[\p{L}\p{N}]+""")
 private const val EMPTY_SONG_SEARCH_MATCH_QUERY = "pixelplayeremptyquery*"
@@ -24,6 +24,36 @@ private const val SONG_SEARCH_LIKE_PREDICATE = """
         WHERE artists.name LIKE '%' || :query || '%'
      ))
 """
+
+/**
+ * The words a search query is made of, at most six. Punctuation separates words, so
+ * "Bemo-Test" searches for two words, and a query with no letters or digits searches for none.
+ */
+internal fun songSearchTokens(query: String): List<String> =
+    SONG_SEARCH_QUERY_TOKEN_REGEX
+        .findAll(query)
+        .map { it.value.trim() }
+        .filter { it.isNotEmpty() }
+        .take(6)
+        .toList()
+
+/**
+ * Songs that match every word: a song is a result when each word appears somewhere in its title
+ * or artist, in any order and anywhere inside a word. The search index is not consulted, because
+ * an index that matches single words but not two of them together silently narrows every
+ * multi-word search to nothing.
+ */
+private fun combineSongSearchMatches(perToken: Array<List<SongEntity>>, limit: Int?): List<SongEntity> {
+    if (perToken.isEmpty()) return emptyList()
+    val head = perToken.first()
+    val matched = if (perToken.size == 1) {
+        head
+    } else {
+        val others = perToken.drop(1).map { rows -> rows.mapTo(HashSet(rows.size)) { it.id } }
+        head.filter { song -> others.all { it.contains(song.id) } }
+    }
+    return if (limit == null) matched else matched.take(limit)
+}
 
 private fun buildSongSearchMatchQuery(query: String): String {
     val tokens = SONG_SEARCH_QUERY_TOKEN_REGEX
@@ -589,25 +619,13 @@ interface MusicDao {
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>> {
-        // A search index that cannot answer must not take the LIKE results down with it: the
-        // combined flow fails as a whole when either side throws, which reads to the user as
-        // "search is broken" even though every song is still in the table.
-        val ftsFlow = searchSongsMatch(
-            matchQuery = buildSongSearchMatchQuery(query),
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        ).catch { emit(emptyList()) }
-        val likeFlow = searchSongsLike(
-            query = query.trim(),
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        )
-        return ftsFlow.combine(likeFlow) { ftsResults, likeResults ->
-            val seen = LinkedHashMap<Long, SongEntity>(ftsResults.size + likeResults.size)
-            ftsResults.forEach { seen.putIfAbsent(it.id, it) }
-            likeResults.forEach { seen.putIfAbsent(it.id, it) }
-            seen.values.toList()
-        }
+        val tokens = songSearchTokens(query)
+        if (tokens.isEmpty()) return flowOf(emptyList())
+        return combine(
+            tokens.map { token ->
+                searchSongsLike(token, allowedParentDirs, applyDirectoryFilter)
+            }
+        ) { perToken -> combineSongSearchMatches(perToken, limit = null) }
     }
 
     @Query("SELECT COUNT(*) FROM songs")
@@ -1087,24 +1105,13 @@ interface MusicDao {
         applyDirectoryFilter: Boolean,
         limit: Int
     ): Flow<List<SongEntity>> {
-        val ftsFlow = searchSongsLimitedMatch(
-            matchQuery = buildSongSearchMatchQuery(query),
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            limit = limit
-        ).catch { emit(emptyList()) }
-        val likeFlow = searchSongsLimitedLike(
-            query = query.trim(),
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            limit = limit
-        )
-        return ftsFlow.combine(likeFlow) { ftsResults, likeResults ->
-            val seen = LinkedHashMap<Long, SongEntity>(ftsResults.size + likeResults.size)
-            ftsResults.forEach { seen.putIfAbsent(it.id, it) }
-            likeResults.forEach { seen.putIfAbsent(it.id, it) }
-            seen.values.toList().take(limit)
-        }
+        val tokens = songSearchTokens(query)
+        if (tokens.isEmpty()) return flowOf(emptyList())
+        return combine(
+            tokens.map { token ->
+                searchSongsLimitedLike(token, allowedParentDirs, applyDirectoryFilter, limit)
+            }
+        ) { perToken -> combineSongSearchMatches(perToken, limit = limit) }
     }
 
     @Query("""
