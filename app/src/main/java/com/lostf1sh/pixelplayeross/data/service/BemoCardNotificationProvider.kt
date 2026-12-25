@@ -1,10 +1,19 @@
 package com.lostf1sh.pixelplayeross.data.service
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.widget.RemoteViews
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
@@ -14,37 +23,91 @@ import com.google.common.collect.ImmutableList
 import com.lostf1sh.pixelplayeross.MainActivity
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerActions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
- * Posts his card as the media notification: one custom RemoteViews notification carrying the card
- * itself, with the real MediaSession left untouched for playback, position and resumption.
+ * His card: the playback notification drawn by the app, in the shape of his reference.
  *
- * This is the experiment main asked for. It is deliberately NOT a MediaStyle notification, because
- * on modern Android a MediaStyle notification is exactly what makes System UI draw its own card and
- * ignore a custom layout. Whether the trade is worth it - no system media card, no quick settings
- * player - is what the emulator run has to answer.
+ * The card carries the track's own artwork in its neon frame, the title and artist beside it, the
+ * elapsed and total times around the progress bar, and his five controls in his order - favourite,
+ * previous, play/pause, next, shuffle. Every control is a real view with a real action into the
+ * existing playback service; nothing here is a picture of a button.
+ *
+ * Two rules this file exists to keep:
+ *  - The times are read from the playback session on every update. The card never advances its own
+ *    clock; that is what made the old card show 08:40 against a total of 01:42.
+ *  - There is one session. The card only draws it and sends it commands.
  */
 @OptIn(UnstableApi::class)
 class BemoCardNotificationProvider(
     private val context: Context,
+    private val isFavorite: (String?) -> Boolean = { false },
+    private val isShuffleEnabled: () -> Boolean = { false },
 ) : MediaNotification.Provider {
 
-    // The posted card, kept so the progress can be moved while playback runs: a custom
-    // notification is not redrawn by the system the way a MediaStyle one is.
-    private var lastViews: RemoteViews? = null
-    private var lastNotification: android.app.Notification? = null
-    private var lastDuration: Long = 0L
+    private val notificationManager =
+        context.getSystemService(NotificationManager::class.java)
 
-    fun tickProgress(positionMs: Long, durationMs: Long) {
-        val views = lastViews ?: return
+    private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // The posted views and notification, kept so state changes repaint the card in place: a custom
+    // notification is not redrawn by the system the way a MediaStyle one is.
+    private var fullViews: RemoteViews? = null
+    private var compactViews: RemoteViews? = null
+    private var lastNotification: android.app.Notification? = null
+
+    private var artworkKey: String? = null
+    private var artworkBitmap: Bitmap? = null
+
+    private val bitmapLoader by lazy { CoilBitmapLoader(context, artworkScope) }
+
+    /** Repaints the card from the session. Called every second and on every playback state change. */
+    fun refresh(player: Player) {
+        val full = fullViews ?: return
+        val compact = compactViews
         val notification = lastNotification ?: return
-        val duration = if (durationMs > 0) durationMs else lastDuration
-        if (duration <= 0) return
-        val clamped = positionMs.coerceIn(0L, duration)
-        views.setTextViewText(R.id.bemo_card_elapsed, formatTime(clamped))
-        views.setProgressBar(R.id.bemo_card_progress, 1000, ((clamped * 1000) / duration).toInt(), false)
-        context.getSystemService(android.app.NotificationManager::class.java)
-            ?.notify(NOTIFICATION_ID, notification)
+
+        val metadata = player.mediaMetadata
+        val title = metadata.title?.toString()?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.notification_channel_music_name)
+        val artist = metadata.artist?.toString()?.takeIf { it.isNotBlank() }.orEmpty()
+
+        // Both numbers come from the session, every time. The card never counts by itself.
+        val position = player.currentPosition.coerceAtLeast(0L)
+        val duration = player.duration
+        val hasDuration = duration > 0
+        val elapsed = formatTime(position)
+        val total = if (hasDuration) formatTime(duration) else context.getString(R.string.bemo_card_unknown_time)
+        val progress = if (hasDuration) ((position * 1000) / duration).toInt().coerceIn(0, 1000) else 0
+
+        val playing = player.isPlaying || player.playWhenReady
+        val playIcon = if (playing) R.drawable.rounded_pause_filled_24 else R.drawable.rounded_play_arrow_filled_24
+        val favourite = isFavorite(player.currentMediaItem?.mediaId)
+        val favouriteIcon = if (favourite) R.drawable.round_favorite_24 else R.drawable.round_favorite_border_24
+        val favouriteTint = if (favourite) ACCENT_PINK else COLOR_WHITE
+        val shuffleOn = isShuffleEnabled()
+        val shuffleTint = if (shuffleOn) ACCENT_CYAN else COLOR_WHITE
+
+        // Each layout only receives the ids it actually has: a RemoteViews action aimed at a view
+        // that is not in the layout fails when the card is applied.
+        val views = listOfNotNull(full, compact)
+        for (v in views) {
+            v.setTextViewText(R.id.bemo_card_title, title)
+            v.setTextViewText(R.id.bemo_card_artist, artist)
+            v.setImageViewResource(R.id.bemo_card_play, playIcon)
+            applyArtwork(v, metadata)
+        }
+
+        full.setImageViewResource(R.id.bemo_card_favorite, favouriteIcon)
+        full.setInt(R.id.bemo_card_favorite, "setColorFilter", favouriteTint)
+        full.setInt(R.id.bemo_card_shuffle, "setColorFilter", shuffleTint)
+        full.setTextViewText(R.id.bemo_card_elapsed, elapsed)
+        full.setTextViewText(R.id.bemo_card_total, total)
+        full.setProgressBar(R.id.bemo_card_progress, 1000, progress, false)
+
+        runCatching { notificationManager?.notify(NOTIFICATION_ID, notification) }
     }
 
     override fun createNotification(
@@ -54,61 +117,40 @@ class BemoCardNotificationProvider(
         callback: MediaNotification.Provider.Callback,
     ): MediaNotification {
         val player = mediaSession.player
-        val metadata = player.mediaMetadata
-        val title = metadata.title?.toString()?.takeIf { it.isNotBlank() }
-            ?: context.getString(R.string.notification_channel_music_name)
-        val artist = metadata.artist?.toString()?.takeIf { it.isNotBlank() }.orEmpty()
+        val full = RemoteViews(context.packageName, R.layout.notification_bemo_card)
+        val compact = RemoteViews(context.packageName, R.layout.notification_bemo_card_compact)
 
-        val duration = player.duration.takeIf { it > 0 } ?: 0L
-        val position = player.currentPosition.coerceAtLeast(0L)
-        val progress = if (duration > 0) ((position * 1000) / duration).toInt() else 0
-
-        val views = RemoteViews(context.packageName, R.layout.notification_bemo_card)
-        views.setTextViewText(R.id.bemo_card_title, title)
-        views.setTextViewText(R.id.bemo_card_artist, artist)
-        views.setTextViewText(R.id.bemo_card_elapsed, formatTime(position))
-        views.setTextViewText(R.id.bemo_card_total, formatTime(duration))
-        views.setProgressBar(R.id.bemo_card_progress, 1000, progress, false)
-        views.setImageViewResource(
-            R.id.bemo_card_play,
-            if (player.isPlaying) R.drawable.rounded_pause_filled_24 else R.drawable.rounded_play_arrow_filled_24
-        )
-
-        views.setOnClickPendingIntent(R.id.bemo_card_play, cardIntent(PlayerActions.PLAY_PAUSE, 10))
-        views.setOnClickPendingIntent(R.id.bemo_card_previous, cardIntent(PlayerActions.PREVIOUS, 11))
-        views.setOnClickPendingIntent(R.id.bemo_card_next, cardIntent(PlayerActions.NEXT, 12))
-        views.setOnClickPendingIntent(R.id.bemo_card_favorite, cardIntent(PlayerActions.FAVORITE, 13))
-        views.setOnClickPendingIntent(R.id.bemo_card_shuffle, cardIntent(PlayerActions.SHUFFLE, 14))
-        views.setOnClickPendingIntent(R.id.bemo_card_badge, cardIntent(PlayerActions.PLAY_PAUSE, 10))
-
-        val openApp = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        for (views in listOf(full, compact)) {
+            views.setOnClickPendingIntent(R.id.bemo_card_play, cardIntent(PlayerActions.PLAY_PAUSE, 10))
+            views.setOnClickPendingIntent(R.id.bemo_card_art, openAppIntent())
+        }
+        full.setOnClickPendingIntent(R.id.bemo_card_favorite, cardIntent(PlayerActions.FAVORITE, 13))
+        full.setOnClickPendingIntent(R.id.bemo_card_previous, cardIntent(PlayerActions.PREVIOUS, 11))
+        full.setOnClickPendingIntent(R.id.bemo_card_next, cardIntent(PlayerActions.NEXT, 12))
+        full.setOnClickPendingIntent(R.id.bemo_card_shuffle, cardIntent(PlayerActions.SHUFFLE, 14))
+        full.setOnClickPendingIntent(R.id.bemo_card_badge, cardIntent(PlayerActions.PLAY_PAUSE, 10))
 
         val builder = android.app.Notification.Builder(
             context,
             context.getString(R.string.notification_channel_music_id)
         )
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentIntent(openApp)
+            .setContentIntent(openAppIntent())
             .setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setOngoing(player.isPlaying || player.playWhenReady)
-            .setCustomContentView(views)
-            .setCustomBigContentView(views)
+            .setCustomContentView(compact)
+            .setCustomBigContentView(full)
             .setStyle(android.app.Notification.DecoratedCustomViewStyle())
             .setDeleteIntent(actionFactory.createNotificationDismissalIntent(mediaSession))
 
         val notification = builder.build()
-        lastViews = views
+        fullViews = full
+        compactViews = compact
         lastNotification = notification
-        lastDuration = duration
+        artworkKey = null
+        refresh(player)
         return MediaNotification(NOTIFICATION_ID, notification)
     }
 
@@ -124,6 +166,74 @@ class BemoCardNotificationProvider(
             context.getString(R.string.notification_channel_music_name),
         )
 
+    /**
+     * The track's own artwork, rounded into its frame. When a file carries none, Bemo's own
+     * artwork stands in. Loaded once per track and kept, because the card repaints every second.
+     */
+    private fun applyArtwork(
+        views: RemoteViews,
+        metadata: androidx.media3.common.MediaMetadata,
+    ) {
+        val data = metadata.artworkData
+        val uri = metadata.artworkUri
+        val key = data?.let { "bytes:${it.size}:${it.hashCode()}" } ?: uri?.toString()
+
+        if (key != null && key == artworkKey && artworkBitmap != null) {
+            views.setImageViewBitmap(R.id.bemo_card_art, artworkBitmap)
+            return
+        }
+
+        if (key == null || key == artworkKey) {
+            // Nothing new to load: keep whatever is on screen, or the Bemo artwork when a file
+            // carries no cover at all.
+            val current = artworkBitmap ?: fallbackArtwork()
+            views.setImageViewBitmap(R.id.bemo_card_art, current)
+            return
+        }
+
+        views.setImageViewBitmap(R.id.bemo_card_art, artworkBitmap ?: fallbackArtwork())
+        artworkKey = key
+        val future = if (data != null) bitmapLoader.decodeBitmap(data) else bitmapLoader.loadBitmap(uri!!)
+        future.addListener(
+            {
+                runCatching { future.get() }
+                    .onSuccess { bitmap ->
+                        artworkBitmap = rounded(bitmap)
+                        fullViews?.setImageViewBitmap(R.id.bemo_card_art, artworkBitmap)
+                        compactViews?.setImageViewBitmap(R.id.bemo_card_art, artworkBitmap)
+                        lastNotification?.let {
+                            runCatching { notificationManager?.notify(NOTIFICATION_ID, it) }
+                        }
+                    }
+                    .onFailure { artworkKey = null }
+            },
+            { command -> command.run() },
+        )
+    }
+
+    private fun fallbackArtwork(): Bitmap? =
+        ContextCompat.getDrawable(context, R.drawable.bemo_card_art)?.toBitmap()?.let { rounded(it) }
+
+    private fun rounded(source: Bitmap): Bitmap {
+        val size = minOf(source.width, source.height)
+        val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        val radius = size * 0.16f
+        canvas.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), radius, radius, paint)
+        return output
+    }
+
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
     private fun cardIntent(action: String, requestCode: Int): PendingIntent =
         PendingIntent.getService(
             context,
@@ -133,15 +243,21 @@ class BemoCardNotificationProvider(
         )
 
     private fun formatTime(ms: Long): String {
-        if (ms <= 0) return "00:00"
-        val totalSeconds = ms / 1000
-        return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+        val totalSeconds = (ms.coerceAtLeast(0L)) / 1000
+        val hours = totalSeconds / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        val seconds = totalSeconds % 60
+        return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
+        else "%02d:%02d".format(minutes, seconds)
     }
 
     companion object {
         private const val NOTIFICATION_ID = 1001
+        private const val COLOR_WHITE = 0xFFFFFFFF.toInt()
+        private const val ACCENT_PINK = 0xFFFF4FD8.toInt()
+        private const val ACCENT_CYAN = 0xFF35D6FF.toInt()
 
-        /** Set to false to go back to the plain MediaStyle notification in one line. */
+        /** Set to false to fall back to the plain MediaStyle notification in one line. */
         const val ENABLED = true
     }
 }

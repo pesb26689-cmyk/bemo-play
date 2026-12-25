@@ -296,4 +296,5 @@
     <string name="notification_action_play">تشغيل</string>
     <string name="notification_action_pause">إيقاف مؤقت</string>
     <string name="notification_action_next">التالي</string>
+    <string name="bemo_card_unknown_time">--:--</string>
 </resources>

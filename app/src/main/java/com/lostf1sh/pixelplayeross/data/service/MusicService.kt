@@ -182,6 +182,8 @@ suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
 @AndroidEntryPoint
 class MusicService : MediaSessionService() {
 
+    private var bemoCardProvider: BemoCardNotificationProvider? = null
+
     @Inject
     lateinit var engine: DualPlayerEngine
     @Inject
@@ -764,10 +766,17 @@ class MusicService : MediaSessionService() {
         ).also {
             it.setSmallIcon(R.drawable.ic_notification)
         }
-        val bemoCardProvider = BemoCardNotificationProvider(this)
-        setMediaNotificationProvider(
-            if (BemoCardNotificationProvider.ENABLED) bemoCardProvider else localOnlyProvider
+        // His card draws the real state of this session: the favourite flag and the shuffle toggle
+        // come from the same stores the app UI reads, so the card cannot drift from the player.
+        val cardProvider = BemoCardNotificationProvider(
+            context = this,
+            isFavorite = { mediaId -> isSongFavorite(mediaId) },
+            isShuffleEnabled = { isManualShuffleEnabled },
         )
+        setMediaNotificationProvider(
+            if (BemoCardNotificationProvider.ENABLED) cardProvider else localOnlyProvider
+        )
+        bemoCardProvider = cardProvider
         if (BemoCardNotificationProvider.ENABLED) {
             serviceScope.launch {
                 while (true) {
@@ -776,9 +785,9 @@ class MusicService : MediaSessionService() {
                     // how the card's clock froze while playback carried on.
                     try {
                         val player = mediaSession?.player ?: continue
-                        if (player.playWhenReady || player.isPlaying) {
-                            bemoCardProvider.tickProgress(player.currentPosition, player.duration)
-                        }
+                        // Repaint from the session, playing or paused: the card shows the session's
+                        // own position and duration and never advances a clock of its own.
+                        cardProvider.refresh(player)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -2280,6 +2289,9 @@ class MusicService : MediaSessionService() {
             val buttons = buildMediaButtonPreferences(session)
             session.setMediaButtonPreferences(buttons)
             lastAppliedMediaButtonSignature = latestSignature
+            // Play/pause, favourite and shuffle change without a playback event, so the card is
+            // repainted here as well as on the one-second tick.
+            bemoCardProvider?.refresh(session.player)
         }
     }
 
