@@ -154,13 +154,18 @@ TRACK_TITLE = 'bemo test track'
 
 
 def result_rows(root):
-    """Track rows on the search screen, ignoring the mini player docked at the bottom."""
+    """Track rows on the search screen, ignoring the mini player docked at the bottom.
+
+    The row shows the title the app parsed, which for this test file is the file name without
+    spaces, so both spellings count.
+    """
     rows = []
     for n in nodes(root):
         if n['cy'] > state['h'] * 0.85:
             continue
         hay = (n['text'] + ' ' + n['desc']).lower()
-        if TRACK_TITLE in hay:
+        squeezed = hay.replace(' ', '')
+        if TRACK_TITLE in hay or TRACK_TITLE.replace(' ', '') in squeezed:
             rows.append(n)
     return rows
 

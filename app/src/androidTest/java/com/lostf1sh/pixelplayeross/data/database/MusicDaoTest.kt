@@ -609,4 +609,30 @@ class MusicDaoTest {
         db.openHelper.writableDatabase.execSQL("DROP TABLE songs_fts")
         assertTrue("missing index", titles("bemo").contains("Bemo Test Track"))
     }
+
+    @Test
+    fun searchMatchesWordsInAnyOrderAndReportsTheIndexOfTheLibrary() = runTest {
+        insertSongsWithParents(
+            listOf(
+                createSongEntity(51L, "Bemo Test Track", "Bemo Play", "Bemo Album", "/music/bemo51.wav")
+            )
+        )
+
+        val raw = db.openHelper.readableDatabase
+        val ftsRows = raw.query("SELECT COUNT(*) FROM songs_fts").use { if (it.moveToFirst()) it.getLong(0) else -1L }
+        fun matches(query: String): String = try {
+            raw.query("SELECT rowid FROM songs_fts WHERE songs_fts MATCH ?", arrayOf(query)).use { it.count.toString() }
+        } catch (e: Exception) {
+            "threw ${e.javaClass.simpleName}: ${e.message}"
+        }
+        val diagnostics = "ftsRows=$ftsRows match(test*)=${matches("test*")} " +
+            "match(bemo* AND test*)=${matches("bemo* AND test*")} " +
+            "match(أغنية*)=${matches("أغنية*")}"
+
+        val reversed = musicDao.searchSongsLimited("test bemo", emptyList(), false, 50).first().map { it.title }
+        assertTrue(
+            "$diagnostics reversed=$reversed",
+            reversed.contains("Bemo Test Track")
+        )
+    }
 }
