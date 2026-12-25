@@ -91,3 +91,10 @@ jobs:
               --title "$GITHUB_REF_NAME" \
               --notes "Bemo Play $GITHUB_REF_NAME. Complete corresponding source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME"
           fi
+
+      # The updater only accepts an asset named bemo-play.apk, downloaded from the fixed
+      # releases/latest/download link. This step fails the release if that link does not serve
+      # exactly the APK built above, so a misnamed asset can never ship silently.
+      - name: Check the in-app updater can see this release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: ./.github/scripts/check-update-link.sh "$(sha256sum dist/bemo-play.apk | awk '{print $1}')" "$GITHUB_REPOSITORY"
