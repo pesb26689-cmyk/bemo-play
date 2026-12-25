@@ -4,17 +4,10 @@ All notable changes to Bemo Play are documented here.
 
 ## 0.5.4
 
-### Player card
-
-- The card is his picture, not an imitation of it: a rendered plate carries the glass note, the flowing ribbons, the equalizer and the lit cyan-to-magenta rim, and the title, artist, seek row and five controls are drawn live on top of it.
-- The layout is built from the card's own width, so it fills the player the same way at any screen size: nothing is squeezed, nothing is clipped at the edges and the emblem never runs into the text.
-- The title is read from the file's tags and is large enough to read at a glance; the artist sits under it in the same right-aligned block as the picture.
-- The seek bar can be dragged and tapped, and the elapsed time follows the thumb while you drag.
-- Play, previous, next, favourite and shuffle all work from the card, and shuffle lights up when it is on.
-
 ### Notification
 
-- The media notification carries the same rendered card, laid out wide for the shade.
+- The media card in the shade is his picture, not an imitation of it: a rendered plate carries the glass note, the flowing ribbons, the equalizer and the lit cyan-to-magenta rim, and the title, artist, seek row and five controls are drawn live on top of it.
+- The card keeps his picture's shape in the shade - the note on the left, the title and artist on the right, the seek row with both times, and the five controls with the play in its ring - instead of flattening into a notification-sized strip.
 - The system's decorated header is gone, so the card is not boxed inside a second frame.
 
 ## 0.5.3

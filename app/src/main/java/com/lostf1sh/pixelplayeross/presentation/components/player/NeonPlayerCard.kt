@@ -1,22 +1,18 @@
 package com.lostf1sh.pixelplayeross.presentation.components.player
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,49 +25,35 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
 
 /**
- * The player card, built to the picture he sent.
+ * The player card, built to the design he sent: one rounded card with a glowing cyan-to-magenta
+ * edge over a deep blue field, the note emblem on the left, a small play badge and a thin rule at
+ * the top right, the title and artist stacked right-aligned, a progress bar with a round thumb and
+ * the elapsed and total times at its ends, and five evenly spaced controls with the play in a
+ * glowing circle in the middle.
  *
- * The card is a rendered plate - the glass note, the ribbons, the cyan and magenta rims - with the
- * live title, artist, seek row and five controls drawn on top of it. Everything is placed in
- * fractions of the card's own width, so the same design holds on any screen: nothing is squeezed
- * and nothing is clipped at the edges.
- *
- * The plate keeps the note on the left and the text on the right in both languages, exactly like
- * his picture, so the content is laid out left-to-right regardless of the app's language.
+ * The title and artist come from the parsed values, never the raw file name.
  */
 @Composable
 fun NeonPlayerCard(
@@ -89,206 +71,237 @@ fun NeonPlayerCard(
     onShuffleToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val title = song?.displayTitle.orEmpty().ifBlank { "\u2014" }
+    val title = song?.displayTitle.orEmpty().ifBlank { "—" }
     val artist = song?.displayArtist.orEmpty()
+    val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1140f / 644f)
-    ) {
-        val cardWidth = maxWidth
-        val cardHeight = maxHeight
-        val shape = RoundedCornerShape(cardWidth * 0.036f)
+    val edge = Brush.horizontalGradient(
+        listOf(Color(0xFF35D6FF), Color(0xFF7B5BFF), Color(0xFFFF4FD8))
+    )
+    val interior = Brush.linearGradient(
+        listOf(Color(0xFF0B1746), Color(0xFF1B1055), Color(0xFF2A0F4A))
+    )
+    val cardShape = RoundedCornerShape(22.dp)
 
+    // The crop he sent is 1140x687, so the card keeps that ratio at any width.
+    Box(modifier = modifier.fillMaxWidth().aspectRatio(1140f / 687f)) {
+        // The glow: a slightly larger copy of the card behind it, in the same gradient, softened.
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clip(shape)
-                .background(Color(0xFF06061C))
-        )
-        Image(
-            painter = painterResource(R.drawable.bemo_card_plate),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize().clip(shape)
-        )
-
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            // Title and artist, right-aligned over the dark right half of the plate.
-            Column(
-                modifier = Modifier
-                    .offset(x = cardWidth * 0.335f, y = cardHeight * 0.215f)
-                    .width(cardWidth * 0.610f)
-                    .height(cardHeight * 0.290f),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.End
-            ) {
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = (cardWidth.value * 0.058f).sp,
-                    lineHeight = (cardWidth.value * 0.068f).sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth()
+                .padding(6.dp)
+                .clip(RoundedCornerShape(25.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color(0x7335D6FF),
+                            Color(0x737B5BFF),
+                            Color(0x73FF4FD8)
+                        )
+                    )
                 )
-                if (artist.isNotBlank()) {
-                    Spacer(Modifier.height(cardHeight * 0.012f))
-                    Text(
-                        text = artist,
-                        color = Color(0xFFC9C2EE),
-                        fontSize = (cardWidth.value * 0.036f).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(3.dp)
+                .clip(RoundedCornerShape(23.dp))
+                .background(edge)
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(6.dp)
+                .clip(cardShape)
+                .background(interior)
+        ) {
+            // Faint wave and bar texture inside the glass, as in the design.
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val wave = Path().apply {
+                    moveTo(0f, size.height * 0.34f)
+                    cubicTo(
+                        size.width * 0.25f, size.height * 0.24f,
+                        size.width * 0.45f, size.height * 0.44f,
+                        size.width * 0.72f, size.height * 0.32f
+                    )
+                    cubicTo(
+                        size.width * 0.85f, size.height * 0.26f,
+                        size.width * 0.93f, size.height * 0.34f,
+                        size.width, size.height * 0.30f
+                    )
+                }
+                drawPath(wave, Color(0xFF6F5BFF).copy(alpha = 0.35f), style = Stroke(width = 3f))
+                val bars = 42
+                for (i in 0 until bars) {
+                    val x = size.width * (0.30f + 0.62f * i / bars)
+                    val h = size.height * (0.05f + 0.09f * ((i * 37) % 11) / 11f)
+                    drawLine(
+                        color = Color(0xFF7E6BFF).copy(alpha = 0.18f),
+                        start = Offset(x, size.height * 0.30f - h),
+                        end = Offset(x, size.height * 0.30f + h),
+                        strokeWidth = 2f
                     )
                 }
             }
 
-            // The badge and its rule, as in his picture.
-            Row(
-                modifier = Modifier
-                    .offset(x = cardWidth * 0.815f, y = cardHeight * 0.030f)
-                    .width(cardWidth * 0.145f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(cardWidth * 0.004f)
-                        .height(cardHeight * 0.120f)
-                        .background(Color.White.copy(alpha = 0.35f))
-                )
-                Spacer(Modifier.width(cardWidth * 0.022f))
-                Box(
-                    modifier = Modifier
-                        .size(cardWidth * 0.062f)
-                        .clip(RoundedCornerShape(cardWidth * 0.020f))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF3FD8FF), Color(0xFF7B5BFF), Color(0xFFFF4FD8))
-                            )
-                        )
-                        .clickable(onClick = onPlayPause),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(cardWidth * 0.010f)
-                            .clip(RoundedCornerShape(cardWidth * 0.014f))
-                            .background(Color(0xFF0B0728)),
-                        contentAlignment = Alignment.Center
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Canvas(modifier = Modifier.fillMaxSize().padding(cardWidth * 0.012f)) {
-                            val path = Path().apply {
-                                moveTo(size.width * 0.22f, 0f)
-                                lineTo(size.width * 0.92f, size.height / 2f)
-                                lineTo(size.width * 0.22f, size.height)
-                                close()
+                        // Kept inside the card's own top band so the emblem cannot run into the
+                        // progress row or the elapsed time below it.
+                        NeonNoteEmblem(
+                            modifier = Modifier
+                                .fillMaxHeight(0.82f)
+                                .aspectRatio(84f / 88f)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = title,
+                                color = Color.White,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (artist.isNotBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = artist,
+                                    color = Color(0xFFD9D3FF).copy(alpha = 0.8f),
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
-                            drawPath(path, Color.White)
                         }
                     }
+                    Row(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(17.dp)
+                                .background(Color.White.copy(alpha = 0.4f))
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        PlayBadge(onClick = onPlayPause)
+                    }
                 }
-            }
 
-            // Seek row: elapsed, the bar with its thumb, total.
-            Row(
-                modifier = Modifier
-                    .offset(x = cardWidth * 0.048f, y = cardHeight * 0.578f)
-                    .width(cardWidth * 0.904f)
-                    .height(cardHeight * 0.115f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = formatTime(positionMs),
-                    color = Color.White.copy(alpha = 0.94f),
-                    fontSize = (cardWidth.value * 0.034f).sp,
-                    maxLines = 1
-                )
-                Spacer(Modifier.width(cardWidth * 0.022f))
-                NeonSeekBar(
-                    positionMs = positionMs,
-                    durationMs = durationMs,
-                    onSeek = onSeek,
-                    trackHeight = cardWidth * 0.013f,
-                    thumbRadius = cardWidth * 0.019f,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(cardWidth * 0.022f))
-                Text(
-                    text = formatTime(durationMs),
-                    color = Color.White.copy(alpha = 0.94f),
-                    fontSize = (cardWidth.value * 0.034f).sp,
-                    maxLines = 1
-                )
-            }
+                Spacer(Modifier.height(8.dp))
 
-            // The five controls, the play in its glowing ring.
-            Row(
-                modifier = Modifier
-                    .offset(x = cardWidth * 0.082f, y = cardHeight * 0.695f)
-                    .width(cardWidth * 0.836f)
-                    .height(cardHeight * 0.215f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                CardControl(
-                    onClick = onFavoriteToggle,
-                    size = cardWidth * 0.085f,
-                    description = "Favorite"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(cardWidth * 0.062f)
+                    Text(
+                        text = formatTime(positionMs),
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 11.sp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(16.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val trackHeight = 5.dp.toPx()
+                            val y = size.height / 2f - trackHeight / 2f
+                            val radius = trackHeight / 2f
+                            drawRoundRect(
+                                color = Color(0xFF2C2350),
+                                topLeft = Offset(0f, y),
+                                size = Size(size.width, trackHeight),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
+                            )
+                            val filled = size.width * fraction
+                            drawRoundRect(
+                                brush = edge,
+                                topLeft = Offset(0f, y),
+                                size = Size(filled.coerceAtLeast(trackHeight), trackHeight),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
+                            )
+                            drawCircle(
+                                color = Color.White,
+                                radius = 6.5.dp.toPx(),
+                                center = Offset(filled.coerceIn(0f, size.width), size.height / 2f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = formatTime(durationMs),
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 11.sp
                     )
                 }
-                CardControl(
-                    onClick = onPrevious,
-                    size = cardWidth * 0.085f,
-                    description = "Previous"
+
+                Spacer(Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().weight(1.1f),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipPrevious,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(cardWidth * 0.070f)
+                    ControlIcon(
+                        onClick = onFavoriteToggle,
+                        content = {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     )
-                }
-                PlayRing(
-                    isPlaying = isPlaying,
-                    onClick = onPlayPause,
-                    diameter = cardWidth * 0.150f
-                )
-                CardControl(
-                    onClick = onNext,
-                    size = cardWidth * 0.085f,
-                    description = "Next"
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(cardWidth * 0.070f)
+                    ControlIcon(
+                        onClick = onPrevious,
+                        content = {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipPrevious,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     )
-                }
-                CardControl(
-                    onClick = onShuffleToggle,
-                    size = cardWidth * 0.085f,
-                    description = "Shuffle"
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shuffle,
-                        contentDescription = null,
-                        tint = if (isShuffleEnabled) Color(0xFF63E3FF) else Color.White,
-                        modifier = Modifier.size(cardWidth * 0.062f)
+                    PlayCircle(isPlaying = isPlaying, onClick = onPlayPause, brush = edge)
+                    ControlIcon(
+                        onClick = onNext,
+                        content = {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipNext,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    )
+                    ControlIcon(
+                        onClick = onShuffleToggle,
+                        content = {
+                            Icon(
+                                imageVector = Icons.Rounded.Shuffle,
+                                contentDescription = null,
+                                tint = if (isShuffleEnabled) Color(0xFF66E0FF) else Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     )
                 }
             }
@@ -297,85 +310,81 @@ fun NeonPlayerCard(
 }
 
 @Composable
-private fun CardControl(
-    onClick: () -> Unit,
-    size: Dp,
-    description: String,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) { content() }
+private fun ControlIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(34.dp)) { content() }
 }
 
-/** The play button: a lit ring, a dark centre, and the white glyph. */
 @Composable
-private fun PlayRing(isPlaying: Boolean, onClick: () -> Unit, diameter: Dp) {
+private fun PlayCircle(isPlaying: Boolean, onClick: () -> Unit, brush: Brush) {
     Box(
         modifier = Modifier
-            .size(diameter)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = if (isPlaying) "Pause" else "Play" },
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(brush)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val r = size.minDimension / 2f
-            val center = Offset(size.width / 2f, size.height / 2f)
-            // outer bloom
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(Color(0xAA38D8FF), Color(0x558B5BFF), Color(0x00FF4FD8)),
-                    center = center,
-                    radius = r * 1.25f
-                ),
-                radius = r * 1.25f,
-                center = center
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF120A2E)),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.size(17.dp)) {
+                if (isPlaying) {
+                    val barW = size.width * 0.26f
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(size.width * 0.18f, 0f),
+                        size = Size(barW, size.height),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f)
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(size.width * 0.56f, 0f),
+                        size = Size(barW, size.height),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f)
+                    )
+                } else {
+                    val path = Path().apply {
+                        moveTo(size.width * 0.22f, 0f)
+                        lineTo(size.width * 0.88f, size.height / 2f)
+                        lineTo(size.width * 0.22f, size.height)
+                        close()
+                    }
+                    drawPath(path, Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayBadge(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(width = 22.dp, height = 20.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.horizontalGradient(listOf(Color(0xFF35D6FF), Color(0xFFFF4FD8)))
             )
-            // the lit ring itself
-            drawCircle(
-                brush = Brush.linearGradient(
-                    listOf(Color(0xFF45E0FF), Color(0xFF7B5BFF), Color(0xFFFF4FD8)),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, size.height)
-                ),
-                radius = r * 0.86f,
-                center = center
-            )
-            // dark glass centre
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(Color(0xFF151038), Color(0xFF0A0722)),
-                    center = center,
-                    radius = r * 0.70f
-                ),
-                radius = r * 0.70f,
-                center = center
-            )
-            val glyph = r * 0.62f
-            if (isPlaying) {
-                val barW = glyph * 0.34f
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = Offset(center.x - glyph * 0.44f, center.y - glyph * 0.62f),
-                    size = Size(barW, glyph * 1.24f),
-                    cornerRadius = CornerRadius(barW * 0.35f, barW * 0.35f)
-                )
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = Offset(center.x + glyph * 0.10f, center.y - glyph * 0.62f),
-                    size = Size(barW, glyph * 1.24f),
-                    cornerRadius = CornerRadius(barW * 0.35f, barW * 0.35f)
-                )
-            } else {
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(2.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF120A2E)),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.size(10.dp)) {
                 val path = Path().apply {
-                    moveTo(center.x - glyph * 0.42f, center.y - glyph * 0.62f)
-                    lineTo(center.x + glyph * 0.62f, center.y)
-                    lineTo(center.x - glyph * 0.42f, center.y + glyph * 0.62f)
+                    moveTo(size.width * 0.2f, 0f)
+                    lineTo(size.width * 0.9f, size.height / 2f)
+                    lineTo(size.width * 0.2f, size.height)
                     close()
                 }
                 drawPath(path, Color.White)
@@ -384,80 +393,53 @@ private fun PlayRing(isPlaying: Boolean, onClick: () -> Unit, diameter: Dp) {
     }
 }
 
-/** The seek bar: a dark track, a lit fill, a round thumb, and it can be dragged. */
+/** The glass note emblem: two note heads, stems and a beam, drawn rather than an image. */
 @Composable
-private fun NeonSeekBar(
-    positionMs: Long,
-    durationMs: Long,
-    onSeek: (Long) -> Unit,
-    trackHeight: Dp,
-    thumbRadius: Dp,
-    modifier: Modifier = Modifier,
-) {
-    var dragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableStateOf(0f) }
-    val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    val shown = if (dragging) dragFraction else fraction
+private fun NeonNoteEmblem(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val noteBrush = Brush.linearGradient(
+            listOf(Color(0xFF8FE9FF), Color(0xFFB79BFF), Color(0xFFFF8BE8))
+        )
+        val headR = h * 0.16f
+        val leftHead = Offset(w * 0.22f, h * 0.80f)
+        val rightHead = Offset(w * 0.56f, h * 0.68f)
 
-    fun seekTo(x: Float, width: Float) {
-        if (width <= 0f || durationMs <= 0) return
-        val f = (x / width).coerceIn(0f, 1f)
-        dragFraction = f
-        onSeek((f * durationMs).toLong())
-    }
+        drawCircle(Color(0xFF7FD8FF).copy(alpha = 0.25f), radius = headR * 2.1f, center = leftHead)
+        drawCircle(noteBrush, radius = headR, center = leftHead)
+        drawCircle(noteBrush, radius = headR, center = rightHead)
 
-    Canvas(
-        modifier = modifier
-            .height(thumbRadius * 2.6f)
-            .pointerInput(durationMs) {
-                detectTapGestures { offset -> seekTo(offset.x, size.width.toFloat()) }
-            }
-            .pointerInput(durationMs) {
-                detectHorizontalDragGestures(
-                    onDragStart = { offset ->
-                        dragging = true
-                        seekTo(offset.x, size.width.toFloat())
-                    },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false }
-                ) { change, _ ->
-                    seekTo(change.position.x, size.width.toFloat())
-                }
-            }
-    ) {
-        val track = trackHeight.toPx()
-        val radius = track / 2f
-        val y = size.height / 2f - radius
+        val stemW = w * 0.045f
         drawRoundRect(
-            color = Color(0xFF2B2154),
-            topLeft = Offset(0f, y),
-            size = Size(size.width, track),
-            cornerRadius = CornerRadius(radius, radius)
+            brush = noteBrush,
+            topLeft = Offset(leftHead.x + headR - stemW, h * 0.16f),
+            size = Size(stemW, leftHead.y - h * 0.16f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(stemW / 2f, stemW / 2f)
         )
-        val filled = (size.width * shown).coerceAtLeast(track)
         drawRoundRect(
-            brush = Brush.horizontalGradient(
-                listOf(Color(0xFF3FD8FF), Color(0xFF7B5BFF), Color(0xFFFF4FD8))
-            ),
-            topLeft = Offset(0f, y),
-            size = Size(filled, track),
-            cornerRadius = CornerRadius(radius, radius)
+            brush = noteBrush,
+            topLeft = Offset(rightHead.x + headR - stemW, h * 0.10f),
+            size = Size(stemW, rightHead.y - h * 0.10f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(stemW / 2f, stemW / 2f)
         )
-        val thumb = thumbRadius.toPx()
-        val cx = (size.width * shown).coerceIn(thumb, size.width - thumb)
-        drawCircle(color = Color(0x5538D8FF), radius = thumb * 1.9f, center = Offset(cx, size.height / 2f))
-        drawCircle(color = Color.White, radius = thumb, center = Offset(cx, size.height / 2f))
-        drawCircle(
-            color = Color(0x22000000),
-            radius = thumb,
-            center = Offset(cx, size.height / 2f),
-            style = Stroke(width = thumb * 0.18f)
-        )
+        // The beam joining the two stems.
+        val beam = Path().apply {
+            moveTo(leftHead.x + headR - stemW, h * 0.16f)
+            lineTo(rightHead.x + headR, h * 0.10f)
+            lineTo(rightHead.x + headR, h * 0.24f)
+            lineTo(leftHead.x + headR - stemW, h * 0.30f)
+            close()
+        }
+        drawPath(beam, noteBrush)
+        drawPath(beam, Color.White.copy(alpha = 0.25f), style = Stroke(width = 2f, cap = StrokeCap.Round))
     }
 }
 
 private fun formatTime(ms: Long): String {
     if (ms <= 0) return "00:00"
     val totalSeconds = ms / 1000
-    return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return "%02d:%02d".format(minutes, seconds)
 }
