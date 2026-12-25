@@ -2557,6 +2557,7 @@ class MusicService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_FORWARD)
             .build()
 
+        @Suppress("UNUSED_VARIABLE")
         val repeatButton = CommandButton.Builder(
             when (player.repeatMode) {
                 Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
@@ -2569,6 +2570,7 @@ class MusicService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
+        @Suppress("UNUSED_VARIABLE")
         val closeButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
             .setCustomIconResId(R.drawable.rounded_close_24)
             .setDisplayName(getString(R.string.close_notification_player))
@@ -2576,7 +2578,11 @@ class MusicService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
-        return listOf(likeButton, closeButton, shuffleButton, repeatButton)
+        // The system media panel draws its own transport row and takes the two slots beside it from
+        // these buttons, so the panel shows exactly the five controls his card shows, in his order:
+        // favourite, previous, play/pause, next, shuffle. Repeat and close stay available in the app
+        // and keep their session commands; they are not part of the card.
+        return listOf(likeButton, shuffleButton)
     }
 
     /**
