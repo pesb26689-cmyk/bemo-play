@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The card, drawn as shapes: a blue to violet to magenta sweep across the whole card, with a
+    soft cyan glow in the top left and a deeper purple corner, the way his picture reads.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#0B3FA8"
+                android:centerColor="#5B2BD6"
+                android:endColor="#D62BB8" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient
+                android:type="radial"
+                android:centerX="0.22"
+                android:centerY="0.28"
+                android:gradientRadius="0.85"
+                android:startColor="#5535D6FF"
+                android:endColor="#000B3FA8" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient
+                android:type="radial"
+                android:centerX="0.95"
+                android:centerY="0.9"
+                android:gradientRadius="0.7"
+                android:startColor="#66FF4FD8"
+                android:endColor="#00D62BB8" />
+        </shape>
+    </item>
+</layer-list>

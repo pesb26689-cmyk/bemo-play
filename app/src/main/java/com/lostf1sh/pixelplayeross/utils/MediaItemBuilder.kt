@@ -10,6 +10,8 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
+import com.lostf1sh.pixelplayeross.BuildConfig
+import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.provider.SharedArtworkContentProvider
 import com.lostf1sh.pixelplayeross.data.model.Song
 import java.io.File
@@ -251,6 +253,10 @@ object MediaItemBuilder {
      * Artwork URIs are surfaced to external controllers, widgets, and system media surfaces.
      * Keep only schemes that these surfaces can usually resolve, and normalize raw paths.
      */
+    /** The branded card artwork, packaged with the app, so every media surface shows it. */
+    fun brandedArtworkUri(): Uri =
+        Uri.parse("android.resource://${BuildConfig.APPLICATION_ID}/drawable/bemo_media_artwork")
+
     fun artworkUri(rawArtworkUri: String?): Uri? {
         return normalizeArtworkUri(rawArtworkUri, SUPPORTED_INTERNAL_ARTWORK_SCHEMES)
     }
@@ -313,9 +319,10 @@ object MediaItemBuilder {
             .apply { if (resolvedArtist.isNotBlank()) setArtist(resolvedArtist) }
             .setAlbumTitle(song.album)
 
-        exposedArtworkUri?.let { artworkUri ->
-            metadataBuilder.setArtworkUri(artworkUri)
-        }
+        // The media surfaces - the notification panel, the lock screen, the quick settings player,
+        // Bluetooth - draw this artwork as the card, so every track carries the branded card art
+        // instead of its own cover. The track's own artwork stays in the extras below.
+        metadataBuilder.setArtworkUri(brandedArtworkUri())
 
         val extras = Bundle().apply {
             putBoolean(EXTERNAL_EXTRA_FLAG, song.id.startsWith(EXTERNAL_MEDIA_ID_PREFIX))

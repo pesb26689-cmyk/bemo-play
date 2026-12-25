@@ -141,7 +141,8 @@ class LocalOnlyMediaNotificationProvider(
             )
             .setDeleteIntent(actionFactory.createNotificationDismissalIntent(mediaSession))
 
-        applyArtwork(builder, mediaSession, metadata)
+        // The card is the brand: every media surface draws this artwork, not the file's cover.
+        builder.setLargeIcon(brandArtwork())
         lastBuilder = builder
         return MediaNotification(NOTIFICATION_ID, builder.build())
     }
@@ -175,33 +176,9 @@ class LocalOnlyMediaNotificationProvider(
      * the notification's large icon, so it is loaded here and the notification is refreshed once
      * the bitmap arrives.
      */
-    private fun applyArtwork(
-        builder: NotificationCompat.Builder,
-        mediaSession: MediaSession,
-        metadata: androidx.media3.common.MediaMetadata,
-    ) {
-        val uri = metadata.artworkUri
-        val data = metadata.artworkData
-        val key = uri?.toString() ?: data?.let { "bytes:${it.size}:${it.hashCode()}" }
-        if (key == null) {
-            builder.setLargeIcon(bemoFallbackArtwork())
-            return
-        }
-        val future = if (data != null) bitmapLoader.decodeBitmap(data) else bitmapLoader.loadBitmap(uri!!)
-        future.addListener(
-            {
-                try {
-                    builder.setLargeIcon(future.get())
-                    artworkKey = key
-                    context.getSystemService(android.app.NotificationManager::class.java)
-                        ?.notify(NOTIFICATION_ID, builder.build())
-                } catch (e: Exception) {
-                    builder.setLargeIcon(bemoFallbackArtwork())
-                }
-            },
-            mainExecutor
-        )
-    }
+    private fun brandArtwork(): Bitmap? = runCatching {
+        android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.bemo_media_artwork)
+    }.getOrNull()
 
     private fun bemoFallbackArtwork(): Bitmap? = runCatching {
         ContextCompat.getDrawable(context, R.drawable.bemo_card_art)?.toBitmap()
