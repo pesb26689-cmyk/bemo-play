@@ -128,7 +128,6 @@ class BemoCardNotificationProvider(
         full.setOnClickPendingIntent(R.id.bemo_card_previous, cardIntent(PlayerActions.PREVIOUS, 11))
         full.setOnClickPendingIntent(R.id.bemo_card_next, cardIntent(PlayerActions.NEXT, 12))
         full.setOnClickPendingIntent(R.id.bemo_card_shuffle, cardIntent(PlayerActions.SHUFFLE, 14))
-        full.setOnClickPendingIntent(R.id.bemo_card_badge, cardIntent(PlayerActions.PLAY_PAUSE, 10))
 
         val builder = android.app.Notification.Builder(
             context,

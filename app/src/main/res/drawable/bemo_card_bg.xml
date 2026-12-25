@@ -1,54 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The card, drawn as shapes: the cyan to violet to magenta sweep of his reference across the whole
-    card, with a cyan glow top left, a magenta glow bottom right and a deeper violet in the middle so
-    the title stays readable over it.
+    The card body, sampled from his reference: deep blue on the left, indigo through the middle,
+    violet into magenta on the right, with a cyan glow low on the left, magenta glows top and bottom
+    right, and a darker patch behind the title so the text stays readable.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
+            <corners android:radius="22dp" />
             <gradient
-                android:angle="315"
-                android:startColor="#0B3FD6"
-                android:centerColor="#6B2BE0"
-                android:endColor="#E02BB8" />
+                android:angle="0"
+                android:startColor="#054A8C"
+                android:centerColor="#241C7A"
+                android:endColor="#5A0A78" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
-            <gradient
-                android:type="radial"
-                android:centerX="0.12"
-                android:centerY="0.18"
-                android:gradientRadius="0.75"
-                android:startColor="#AA22E5FF"
-                android:endColor="#000B3FD6" />
-        </shape>
-    </item>
-    <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
+            <corners android:radius="22dp" />
             <gradient
                 android:type="radial"
-                android:centerX="0.95"
-                android:centerY="0.92"
-                android:gradientRadius="0.65"
-                android:startColor="#AAFF3FD8"
-                android:endColor="#00E02BB8" />
+                android:centerX="0.04"
+                android:centerY="0.88"
+                android:gradientRadius="0.60"
+                android:startColor="#CC78F4F6"
+                android:endColor="#00054A8C" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="26dp" />
+            <corners android:radius="22dp" />
+            <gradient
+                android:type="radial"
+                android:centerX="0.06"
+                android:centerY="0.10"
+                android:gradientRadius="0.55"
+                android:startColor="#8800E0FF"
+                android:endColor="#00054A8C" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <gradient
+                android:type="radial"
+                android:centerX="0.96"
+                android:centerY="0.10"
+                android:gradientRadius="0.55"
+                android:startColor="#999B1FBB"
+                android:endColor="#005A0A78" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <gradient
+                android:type="radial"
+                android:centerX="0.94"
+                android:centerY="0.94"
+                android:gradientRadius="0.50"
+                android:startColor="#CCAE00D4"
+                android:endColor="#005A0A78" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
             <gradient
                 android:type="radial"
                 android:centerX="0.62"
-                android:centerY="0.55"
-                android:gradientRadius="0.85"
-                android:startColor="#55140540"
-                android:endColor="#00140540" />
+                android:centerY="0.45"
+                android:gradientRadius="0.75"
+                android:startColor="#99120738"
+                android:endColor="#00120738" />
         </shape>
     </item>
 </layer-list>

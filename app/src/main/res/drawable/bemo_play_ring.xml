@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The play control: a neon ring around a dark disc, as in his reference. -->
+<!-- The play control from his picture: a thin cyan to magenta ring around a dark disc. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
             <gradient
                 android:angle="315"
-                android:startColor="#35D6FF"
-                android:endColor="#FF4FD8" />
+                android:startColor="#10E8FD"
+                android:endColor="#E02BD8" />
         </shape>
     </item>
     <item
@@ -15,10 +15,7 @@
         android:right="2dp"
         android:top="2dp">
         <shape android:shape="oval">
-            <gradient
-                android:angle="270"
-                android:startColor="#14205A"
-                android:endColor="#2A0F45" />
+            <solid android:color="#0E0733" />
         </shape>
     </item>
 </layer-list>

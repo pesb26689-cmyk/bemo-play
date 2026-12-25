@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The bar in his picture: cyan, then violet, then magenta, on a dark track. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="4dp" />
-            <solid android:color="#26305E" />
+            <solid android:color="#33265E" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
@@ -12,9 +13,9 @@
                 <corners android:radius="4dp" />
                 <gradient
                     android:angle="0"
-                    android:startColor="#35D6FF"
-                    android:centerColor="#7B5BFF"
-                    android:endColor="#FF4FD8" />
+                    android:startColor="#10E8FD"
+                    android:centerColor="#812CF7"
+                    android:endColor="#9810DE" />
             </shape>
         </clip>
     </item>
