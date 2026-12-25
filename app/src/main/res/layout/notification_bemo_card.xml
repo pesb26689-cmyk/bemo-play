@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The card in the shade: the same rendered plate as the player, with the live title, artist, seek row
-  and five controls on top. RemoteViews only accepts a fixed set of views, so the emblem is part of
-  the picture and the text sits beside it, the way his reference is laid out.
+  The card in the shade, built to his picture's own proportions: the same rendered plate as the
+  player, the note on the left, the title and artist on the right, the seek row across the middle
+  and the five controls below it. The zones are weights of the card's height, so the layout keeps
+  the picture's shape instead of flattening into a notification-sized strip.
+
+  RemoteViews accepts only a fixed set of views, so the emblem and the ribbons are part of the
+  picture and the live text and controls sit on top of it.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="196dp"
     android:layoutDirection="ltr">
 
     <ImageView
@@ -15,37 +19,46 @@
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="centerCrop"
-        android:src="@drawable/bemo_card_plate_wide" />
+        android:src="@drawable/bemo_card_plate" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layoutDirection="ltr"
         android:orientation="vertical"
         android:paddingStart="18dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp">
+
+        <!-- top margin, then the title block, then the seek row, then the controls -->
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="0.20"
+            android:contentDescription="@null" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
             android:layoutDirection="ltr"
+            android:layout_weight="0.30"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Keeps the text clear of the emblem in the picture. -->
+            <!-- keeps the text clear of the emblem in the picture -->
             <ImageView
                 android:layout_width="0dp"
                 android:layout_height="1dp"
-                android:layout_weight="0.30"
+                android:layout_weight="0.34"
                 android:contentDescription="@null" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layoutDirection="ltr"
-                android:layout_weight="0.70"
+                android:layout_weight="0.66"
+                android:gravity="center_vertical"
                 android:orientation="vertical">
 
                 <TextView
@@ -56,26 +69,33 @@
                     android:gravity="end"
                     android:maxLines="2"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textSize="21sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/bemo_card_artist"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:gravity="end"
                     android:maxLines="1"
                     android:textColor="#C9C2EE"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="0.05"
+            android:contentDescription="@null" />
+
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
             android:layoutDirection="ltr"
-            android:layout_marginTop="10dp"
+            android:layout_weight="0.13"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -91,8 +111,8 @@
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="0dp"
                 android:layout_height="16dp"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="10dp"
+                android:layout_marginStart="9dp"
+                android:layout_marginEnd="9dp"
                 android:layout_weight="1"
                 android:max="1000"
                 android:progressDrawable="@drawable/bemo_card_progress" />
@@ -105,18 +125,24 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="0.03"
+            android:contentDescription="@null" />
+
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
             android:layoutDirection="ltr"
-            android:layout_marginTop="12dp"
+            android:layout_weight="0.22"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
                 android:id="@+id/bemo_card_favorite"
                 android:layout_width="0dp"
-                android:layout_height="30dp"
+                android:layout_height="26dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/notification_action_favorite"
                 android:src="@drawable/rounded_favorite_24"
@@ -125,7 +151,7 @@
             <ImageView
                 android:id="@+id/bemo_card_previous"
                 android:layout_width="0dp"
-                android:layout_height="30dp"
+                android:layout_height="26dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/notification_action_previous"
                 android:src="@drawable/rounded_skip_previous_24"
@@ -133,18 +159,18 @@
 
             <ImageView
                 android:id="@+id/bemo_card_play"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
                 android:background="@drawable/bemo_play_circle"
                 android:contentDescription="@string/notification_action_play"
-                android:padding="12dp"
+                android:padding="13dp"
                 android:src="@drawable/rounded_play_arrow_filled_24"
                 android:tint="#FFFFFF" />
 
             <ImageView
                 android:id="@+id/bemo_card_next"
                 android:layout_width="0dp"
-                android:layout_height="30dp"
+                android:layout_height="26dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/notification_action_next"
                 android:src="@drawable/rounded_skip_next_24"
@@ -153,11 +179,17 @@
             <ImageView
                 android:id="@+id/bemo_card_shuffle"
                 android:layout_width="0dp"
-                android:layout_height="30dp"
+                android:layout_height="26dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/notification_action_shuffle"
                 android:src="@drawable/rounded_shuffle_24"
                 android:tint="#FFFFFF" />
         </LinearLayout>
+
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="0.07"
+            android:contentDescription="@null" />
     </LinearLayout>
 </FrameLayout>
