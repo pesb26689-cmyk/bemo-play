@@ -2,26 +2,8 @@
 <resources>
     <string name="about_contributions_format">%1$d вклад.</string>
     <string name="about_link_fdroid_subtitle">Доступно в каталоге GitHub</string>
-    <string name="about_licenses_title">Лицензии и авторство</string>
-    <string name="about_licenses_subtitle">Библиотеки с открытым исходным кодом, шрифты и встроенные данные</string>
-    <string name="about_licenses_sheet_subtitle">Стороннее ПО, шрифты и данные, входящие в состав приложения.</string>
-    <string name="licenses_tab_all">Все</string>
-    <string name="licenses_tab_libraries">Библиотеки</string>
-    <string name="licenses_tab_fonts">Шрифты</string>
-    <string name="licenses_tab_contributors">Участники</string>
     <string name="navigation_rail_expand">Развернуть навигацию</string>
     <string name="navigation_rail_collapse">Свернуть навигацию</string>
-    <string name="licenses_tab_data">Данные</string>
-    <string name="licenses_tab_raw_notice">Текст уведомления</string>
-    <string name="licenses_search_placeholder">Поиск библиотек или лицензий…</string>
-    <string name="licenses_cd_clear_search">Очистить поиск</string>
-    <string name="licenses_empty_results">Нет лицензий по запросу «%1$s»</string>
-    <string name="licenses_detail_section">Раздел</string>
-    <string name="licenses_detail_source">Источник</string>
-    <string name="licenses_detail_license">Лицензия</string>
-    <string name="licenses_toast_copied">Текст лицензии скопирован в буфер обмена</string>
-    <string name="licenses_cd_close">Закрыть</string>
-    <string name="licenses_cd_copy">Копировать текст лицензии</string>
     <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">Исходный код</string>
     <string name="about_maintainer_subtitle">Сопровождение FOSS-версии и оригинальной (не-FOSS) версии.</string>

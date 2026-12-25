@@ -2,26 +2,8 @@
 <resources>
     <string name="about_contributions_format">%1$d kontrib.</string>
     <string name="about_link_fdroid_subtitle">Tersedia di katalog GitHub</string>
-    <string name="about_licenses_title">Lisensi &amp; atribusi</string>
-    <string name="about_licenses_subtitle">Pustaka open source, font, dan data bawaan</string>
-    <string name="about_licenses_sheet_subtitle">Perangkat lunak pihak ketiga, font, dan data yang disertakan dalam aplikasi ini.</string>
-    <string name="licenses_tab_all">Semua</string>
-    <string name="licenses_tab_libraries">Pustaka</string>
-    <string name="licenses_tab_fonts">Font</string>
-    <string name="licenses_tab_contributors">Kontributor</string>
     <string name="navigation_rail_expand">Luaskan navigasi</string>
     <string name="navigation_rail_collapse">Ciutkan navigasi</string>
-    <string name="licenses_tab_data">Data</string>
-    <string name="licenses_tab_raw_notice">Teks asli</string>
-    <string name="licenses_search_placeholder">Cari pustaka atau lisensi…</string>
-    <string name="licenses_cd_clear_search">Bersihkan pencarian</string>
-    <string name="licenses_empty_results">Tidak ada lisensi yang cocok dengan \"%1$s\"</string>
-    <string name="licenses_detail_section">Bagian</string>
-    <string name="licenses_detail_source">Sumber</string>
-    <string name="licenses_detail_license">Lisensi</string>
-    <string name="licenses_toast_copied">Teks lisensi disalin ke papan klip</string>
-    <string name="licenses_cd_close">Tutup</string>
-    <string name="licenses_cd_copy">Salin teks lisensi</string>
     <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">Kode sumber</string>
     <string name="about_maintainer_subtitle">Pemeliharaan edisi FOSS dan edisi asli/non-FOSS.</string>

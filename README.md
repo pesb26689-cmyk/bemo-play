@@ -138,6 +138,6 @@ The APK lands in `app/build/outputs/apk/release/app-release.apk`. The applicatio
 
 Bemo Play is free software under the GNU General Public License, version 3.
 
-It is a fork of an open-source Android music player released under the same licence. The original copyright notices, the licence text and the attribution required by the licence are kept in the source files and in the `LICENSE` file of this repository. They are part of the source, not of the app's interface.
+It is a fork of an open-source Android music player released under the same licence. The original copyright notices, the licence text and the attribution required by the licence are kept in the source files, in the `LICENSE` file and in the `licenses/` folder of this repository. They are part of the source, not of the app's interface: the app carries no licenses screen and bundles no third-party notices.
 
 Bemo Play is distributed in the hope that it will be useful, but without any warranty, without even the implied warranty of merchantability or fitness for a particular purpose. See the licence text for the full terms.

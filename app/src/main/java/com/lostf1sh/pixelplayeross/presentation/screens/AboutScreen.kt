@@ -51,7 +51,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -176,13 +175,6 @@ fun AboutScreen(
             subtitle = stringResource(R.string.about_check_updates_subtitle),
             icon = rememberVectorPainter(Icons.Rounded.SystemUpdate),
             onClick = { navController.navigateSafely(Screen.Updates.route) },
-        ),
-        ProjectLink(
-            id = "licenses",
-            title = stringResource(R.string.about_licenses_title),
-            subtitle = stringResource(R.string.about_licenses_subtitle),
-            icon = rememberVectorPainter(Icons.Rounded.Balance),
-            onClick = { navController.navigateSafely(Screen.Licenses.route) },
         ),
     )
 

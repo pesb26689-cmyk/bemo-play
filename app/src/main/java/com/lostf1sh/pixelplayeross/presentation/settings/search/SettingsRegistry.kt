@@ -990,16 +990,6 @@ object SettingsRegistry {
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("update", "upgrade", "version", "alpha", "stable", "f-droid", "github", "channel")
             ),
-            SettingSpec(
-                id = "about_licenses",
-                itemKey = "item_about_licenses",
-                titleRes = R.string.about_licenses_title,
-                subtitleRes = R.string.about_licenses_subtitle,
-                category = SettingsCategory.ABOUT,
-                subscreenRoute = Screen.Licenses.route,
-                type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("licenses", "open source", "third party", "notices", "attribution", "fonts")
-            )
         )
     }
 }

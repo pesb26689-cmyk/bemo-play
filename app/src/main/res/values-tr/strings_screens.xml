@@ -2,26 +2,8 @@
 <resources>
     <string name="about_contributions_format">%1$d katkı</string>
     <string name="about_link_fdroid_subtitle">GitHub kataloğunda mevcut</string>
-    <string name="about_licenses_title">Lisanslar ve atıflar</string>
-    <string name="about_licenses_subtitle">Açık kaynak kütüphaneler, yazı tipleri ve paketlenmiş veriler</string>
-    <string name="about_licenses_sheet_subtitle">Bu uygulamayla birlikte gelen üçüncü taraf yazılımlar, yazı tipleri ve veriler.</string>
-    <string name="licenses_tab_all">Tümü</string>
-    <string name="licenses_tab_libraries">Kütüphaneler</string>
-    <string name="licenses_tab_fonts">Yazı tipleri</string>
-    <string name="licenses_tab_contributors">Katkıda bulunanlar</string>
     <string name="navigation_rail_expand">Gezinmeyi genişlet</string>
     <string name="navigation_rail_collapse">Gezinmeyi daralt</string>
-    <string name="licenses_tab_data">Veriler</string>
-    <string name="licenses_tab_raw_notice">Ham bildirim</string>
-    <string name="licenses_search_placeholder">Kütüphane veya lisans ara…</string>
-    <string name="licenses_cd_clear_search">Aramayı temizle</string>
-    <string name="licenses_empty_results">\"%1$s\" ile eşleşen lisans yok</string>
-    <string name="licenses_detail_section">Bölüm</string>
-    <string name="licenses_detail_source">Kaynak</string>
-    <string name="licenses_detail_license">Lisans</string>
-    <string name="licenses_toast_copied">Lisans metni panoya kopyalandı</string>
-    <string name="licenses_cd_close">Kapat</string>
-    <string name="licenses_cd_copy">Lisans metnini kopyala</string>
     <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">Kaynak kodu</string>
     <string name="about_maintainer_subtitle">FOSS ve orijinal/FOSS olmayan sürümlerin bakımı.</string>

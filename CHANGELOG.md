@@ -2,6 +2,13 @@
 
 All notable changes to Bemo Play are documented here.
 
+## 0.5.3
+
+### About
+
+- The licenses and attribution screen is gone: its row in About, its entry in the settings search and the screen itself were removed, so the interface no longer lists package names, versions, fonts or bundled data. The licence text and the third-party notices stay in the source repository, where the licence requires them.
+- This build also carries the player card and notification work listed under 0.5.2, which was never published as its own release.
+
 ## 0.5.2
 
 ### Player

@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Prove on a real emulator that the About screen no longer offers licenses and attribution.
+
+Installs the signed release APK, plays a track (so the rest of the app is shown still working),
+then walks to About in English and in Arabic, dumps the view hierarchy behind each screen and
+fails the run if any node still mentions the licenses screen. The settings search is checked the
+same way, because its index used to hold an entry for that screen too.
+
+Helpers are reused from emulator-proof.py so every tap still comes from a uiautomator dump.
+"""
+
+import importlib.util
+import os
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location('emulator_proof', os.path.join(HERE, 'emulator-proof.py'))
+ep = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ep)
+
+log = ep.log
+save = ep.save
+shot = ep.shot
+ui = ep.ui
+nodes = ep.nodes
+find = ep.find
+tap = ep.tap
+tap_xy = ep.tap_xy
+tap_node = ep.tap_node
+swipe_up = ep.swipe_up
+adb = ep.adb
+playback = ep.playback
+state = ep.state
+
+# Every spelling the removed screen appeared under, in the two languages the app ships.
+BANNED = ['licen', 'التراخيص', 'الإسناد', 'الاسناد']
+FAILURES = []
+
+
+def texts(root):
+    out = []
+    for n in nodes(root):
+        for field in (n['text'], n['desc']):
+            if field:
+                out.append(field)
+    return out
+
+
+def banned_hits(root):
+    hits = []
+    for t in texts(root):
+        low = t.lower()
+        if any(b in low for b in BANNED):
+            hits.append(t)
+    return hits
+
+
+def check_no_licenses(where, shot_name):
+    root = ui(tries=4)
+    if root is None:
+        FAILURES.append('%s: could not read the view hierarchy' % where)
+        log('FAIL %s: no view hierarchy' % where)
+        return
+    save(shot_name + '.xml', ET.tostring(root, encoding='unicode'))
+    hits = banned_hits(root)
+    shot(shot_name)
+    if hits:
+        FAILURES.append('%s still shows %r' % (where, hits))
+        log('FAIL %s still shows: %r' % (where, hits))
+    else:
+        log('PASS %s: no licenses text in the view hierarchy (%d nodes)' % (where, len(list(nodes(root)))))
+
+
+def open_about(locale_label, label_settings, label_about):
+    ep.back_until_home()
+    if not tap(label_settings, wait=4, optional=True):
+        FAILURES.append('%s: could not open Settings' % locale_label)
+        log('FAIL %s: settings not found' % locale_label)
+        return False
+    swipe_up(3)
+    if not tap(label_about, wait=4, optional=True):
+        tap('about', wait=4, optional=True)
+    time.sleep(2)
+    return True
+
+
+def about_pass(tag, label_settings, label_about):
+    if not open_about(tag, label_settings, label_about):
+        return
+    check_no_licenses('%s about screen' % tag, '%s-about' % tag)
+    swipe_up(3)
+    check_no_licenses('%s about screen scrolled to the end' % tag, '%s-about-scrolled' % tag)
+
+
+def settings_search_pass():
+    """The settings search index used to carry a licenses entry; search for it and expect nothing."""
+    ep.back_until_home()
+    if not tap('settings', wait=4, optional=True):
+        log('WARN settings not found for the search pass')
+        return
+    if not (tap('search', wait=3, optional=True) or tap('search settings', wait=3, optional=True)):
+        log('WARN settings search control not found')
+        ep.back_until_home()
+        return
+    adb('shell', 'input', 'text', 'licenses')
+    time.sleep(3)
+    check_no_licenses('settings search for "licenses"', '70-settings-search-licenses')
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(2)
+    ep.back_until_home()
+
+
+def main():
+    ep.make_tone()
+    ep.boot_wait()
+    m = ep.re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))
+    if m:
+        state['w'], state['h'] = int(m.group(1)), int(m.group(2))
+    log('screen %dx%d' % (state['w'], state['h']))
+
+    adb('push', ep.WAV, ep.WAV_DEVICE)
+    adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+        '-d', 'file://' + ep.WAV_DEVICE)
+    log('audio pushed, rebooting so the boot media scan indexes it')
+    adb('reboot')
+    time.sleep(10)
+    ep.boot_wait()
+
+    if not ep.install():
+        log('FAIL: no APK could be installed')
+        return 1
+    log('installed build=%s package=%s' % (state['build'], state['pkg']))
+    if state['build'] != 'release':
+        FAILURES.append('the installed APK is %s, not the signed release build' % state['build'])
+    version = adb('shell', 'dumpsys', 'package', state['pkg']).split('versionName=')
+    if len(version) > 1:
+        log('installed versionName=%s' % version[1].split()[0].strip())
+
+    ep.grant()
+    adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ep.ACT))
+    time.sleep(14)
+    ep.run_wizard()
+    time.sleep(3)
+    ep.ensure_home()
+    shot('01-home')
+
+    # The rest of the app still works: open the library and start a track.
+    tap('library', wait=5)
+    filter_node = find('cloud') or find('dataset') or find('phone android')
+    if filter_node is not None:
+        x, y = filter_node['cx'], filter_node['cy']
+        for _ in range(2):
+            tap_xy(x, y, wait=3)
+    rows = ep.wait_for_songs()
+    log('library rows visible: %d' % len(rows))
+    shot('02-library')
+    played = False
+    for row in rows[:3]:
+        tap_xy(row['cx'], row['cy'], wait=5)
+        text, name, pos = playback()
+        if name in ('PLAYING', 'BUFFERING'):
+            played = True
+            log('playback started state=%s position=%d' % (name, pos))
+            break
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
+    time.sleep(6)
+    _, n2, p2 = playback()
+    save('03-media-session.txt', adb('shell', 'dumpsys', 'media_session'))
+    log('playback after 6 s: state=%s position=%s' % (n2, p2))
+    shot('03-playing')
+    if not played or n2 not in ('PLAYING', 'BUFFERING'):
+        FAILURES.append('playback did not start (state=%s)' % n2)
+
+    # English About.
+    about_pass('70-en', 'settings', 'about bemo play')
+    settings_search_pass()
+
+    # Arabic About, the language he actually reads.
+    adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'ar-EG')
+    adb('shell', 'am', 'force-stop', state['pkg'])
+    time.sleep(2)
+    adb('shell', 'am', 'start', '-n', '%s/%s' % (state['pkg'], ep.ACT))
+    time.sleep(14)
+    ep.back_until_home()
+    shot('80-ar-home')
+    about_pass('80-ar', 'الإعدادات', 'حول')
+    adb('shell', 'cmd', 'locale', 'set-app-locales', state['pkg'], '--locales', 'en-US')
+
+    save('99-crash-buffer.txt', adb('logcat', '-d', '-b', 'crash'))
+    crashes = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if state['pkg'] in l]
+    if crashes:
+        FAILURES.append('crash buffer mentions the app: %s' % crashes[:3])
+        log('FAIL crash buffer: %s' % crashes[:3])
+    else:
+        log('PASS no crash logged for %s' % state['pkg'])
+
+    if FAILURES:
+        log('RESULT FAIL: ' + ' | '.join(FAILURES))
+        return 1
+    log('RESULT PASS: about screen clean in English and Arabic, playback works, no crash')
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        rc = main()
+    except Exception as exc:  # keep whatever evidence exists
+        log('EXCEPTION %r' % exc)
+        rc = 1
+    finally:
+        save('00-summary.txt', '\n'.join(ep.summary) + '\n')
+    sys.exit(rc)

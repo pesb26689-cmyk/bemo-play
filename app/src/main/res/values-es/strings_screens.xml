@@ -2,26 +2,8 @@
 <resources>
     <string name="about_contributions_format">%1$d contrib.</string>
     <string name="about_link_fdroid_subtitle">Disponible en el catálogo de GitHub</string>
-    <string name="about_licenses_title">Licencias y atribución</string>
-    <string name="about_licenses_subtitle">Bibliotecas de código abierto, fuentes y datos incluidos</string>
-    <string name="about_licenses_sheet_subtitle">Software de terceros, fuentes y datos incluidos en esta app.</string>
-    <string name="licenses_tab_all">Todo</string>
-    <string name="licenses_tab_libraries">Bibliotecas</string>
-    <string name="licenses_tab_fonts">Fuentes</string>
-    <string name="licenses_tab_contributors">Colaboradores</string>
     <string name="navigation_rail_expand">Expandir navegación</string>
     <string name="navigation_rail_collapse">Contraer navegación</string>
-    <string name="licenses_tab_data">Datos</string>
-    <string name="licenses_tab_raw_notice">Aviso original</string>
-    <string name="licenses_search_placeholder">Buscar bibliotecas o licencias…</string>
-    <string name="licenses_cd_clear_search">Borrar búsqueda</string>
-    <string name="licenses_empty_results">Ninguna licencia coincide con \"%1$s\"</string>
-    <string name="licenses_detail_section">Sección</string>
-    <string name="licenses_detail_source">Origen</string>
-    <string name="licenses_detail_license">Licencia</string>
-    <string name="licenses_toast_copied">Texto de la licencia copiado al portapapeles</string>
-    <string name="licenses_cd_close">Cerrar</string>
-    <string name="licenses_cd_copy">Copiar texto de la licencia</string>
     <string name="about_link_fdroid_title">GitHub</string>
     <string name="about_link_source_title">Código fuente</string>
     <string name="about_maintainer_subtitle">Mantenimiento de la edición FOSS y de la original/no FOSS.</string>
