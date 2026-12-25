@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The card: a neon rim (cyan to magenta) around a dark navy body, the way his reference draws
-    it. Drawn as shapes rather than an image so it stays crisp at any density.
+    The card, drawn as shapes: the cyan to violet to magenta sweep of his reference across the whole
+    card, with a cyan glow top left, a magenta glow bottom right and a deeper violet in the middle so
+    the title stays readable over it.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
@@ -9,23 +10,45 @@
             <corners android:radius="26dp" />
             <gradient
                 android:angle="315"
-                android:startColor="#35D6FF"
-                android:centerColor="#7B5BFF"
-                android:endColor="#FF4FD8" />
+                android:startColor="#0B3FD6"
+                android:centerColor="#6B2BE0"
+                android:endColor="#E02BB8" />
         </shape>
     </item>
-    <item
-        android:bottom="2dp"
-        android:left="2dp"
-        android:right="2dp"
-        android:top="2dp">
+    <item>
         <shape android:shape="rectangle">
-            <corners android:radius="24dp" />
+            <corners android:radius="26dp" />
             <gradient
-                android:angle="270"
-                android:startColor="#08102E"
-                android:centerColor="#120C3E"
-                android:endColor="#240B3E" />
+                android:type="radial"
+                android:centerX="0.12"
+                android:centerY="0.18"
+                android:gradientRadius="0.75"
+                android:startColor="#AA22E5FF"
+                android:endColor="#000B3FD6" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient
+                android:type="radial"
+                android:centerX="0.95"
+                android:centerY="0.92"
+                android:gradientRadius="0.65"
+                android:startColor="#AAFF3FD8"
+                android:endColor="#00E02BB8" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient
+                android:type="radial"
+                android:centerX="0.62"
+                android:centerY="0.55"
+                android:gradientRadius="0.85"
+                android:startColor="#55140540"
+                android:endColor="#00140540" />
         </shape>
     </item>
 </layer-list>

@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The glowing frame the track's artwork sits in. -->
+<!-- The glowing frame the artwork sits in: a bright neon edge around a dark inner ring. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
+            <corners android:radius="20dp" />
             <gradient
                 android:angle="315"
-                android:startColor="#6FE9FF"
-                android:centerColor="#8F6BFF"
-                android:endColor="#FF6FE0" />
+                android:startColor="#8FF4FF"
+                android:centerColor="#B79BFF"
+                android:endColor="#FF9BE8" />
         </shape>
     </item>
     <item
-        android:bottom="2dp"
-        android:left="2dp"
-        android:right="2dp"
-        android:top="2dp">
+        android:bottom="3dp"
+        android:left="3dp"
+        android:right="3dp"
+        android:top="3dp">
         <shape android:shape="rectangle">
-            <corners android:radius="14dp" />
+            <corners android:radius="17dp" />
             <solid android:color="#0B1440" />
         </shape>
     </item>
