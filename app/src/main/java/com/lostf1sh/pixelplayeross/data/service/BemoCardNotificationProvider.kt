@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.service
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
@@ -29,11 +30,12 @@ class BemoCardNotificationProvider(
     private val context: Context,
 ) : MediaNotification.Provider {
 
-    // The posted card, kept so the progress can be moved while playback runs: a custom
+    // The posted card, kept so the progress bar can be moved while playback runs: a custom
     // notification is not redrawn by the system the way a MediaStyle one is.
     private var lastViews: RemoteViews? = null
     private var lastNotification: android.app.Notification? = null
     private var lastDuration: Long = 0L
+    private var lastIsPlaying: Boolean = false
 
     fun tickProgress(positionMs: Long, durationMs: Long) {
         val views = lastViews ?: return
@@ -41,7 +43,14 @@ class BemoCardNotificationProvider(
         val duration = if (durationMs > 0) durationMs else lastDuration
         if (duration <= 0) return
         val clamped = positionMs.coerceIn(0L, duration)
-        views.setTextViewText(R.id.bemo_card_elapsed, formatTime(clamped))
+        // The elapsed time is a Chronometer, which the system ticks itself, so only the bar and
+        // the chronometer's anchor are pushed here. Setting the text directly stopped its ticking.
+        views.setChronometer(
+            R.id.bemo_card_elapsed,
+            SystemClock.elapsedRealtime() - clamped,
+            null,
+            lastIsPlaying
+        )
         views.setProgressBar(R.id.bemo_card_progress, 1000, ((clamped * 1000) / duration).toInt(), false)
         context.getSystemService(android.app.NotificationManager::class.java)
             ?.notify(NOTIFICATION_ID, notification)
@@ -66,7 +75,12 @@ class BemoCardNotificationProvider(
         val views = RemoteViews(context.packageName, R.layout.notification_bemo_card)
         views.setTextViewText(R.id.bemo_card_title, title)
         views.setTextViewText(R.id.bemo_card_artist, artist)
-        views.setTextViewText(R.id.bemo_card_elapsed, formatTime(position))
+        views.setChronometer(
+            R.id.bemo_card_elapsed,
+            SystemClock.elapsedRealtime() - position,
+            null,
+            player.isPlaying
+        )
         views.setTextViewText(R.id.bemo_card_total, formatTime(duration))
         views.setProgressBar(R.id.bemo_card_progress, 1000, progress, false)
         views.setImageViewResource(
@@ -98,6 +112,10 @@ class BemoCardNotificationProvider(
             .setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
+            // The card is dark; without this the system draws it on a white notification surface,
+            // which is the pale frame around the picture.
+            .setColorized(true)
+            .setColor(0xFF0A0A28.toInt())
             .setOngoing(player.isPlaying || player.playWhenReady)
             .setCustomContentView(views)
             .setCustomBigContentView(views)
@@ -109,6 +127,7 @@ class BemoCardNotificationProvider(
         lastViews = views
         lastNotification = notification
         lastDuration = duration
+        lastIsPlaying = player.isPlaying
         return MediaNotification(NOTIFICATION_ID, notification)
     }
 
