@@ -94,6 +94,21 @@ def about_pass(tag, label_settings, label_about):
     check_no_licenses('%s about screen scrolled to the end' % tag, '%s-about-scrolled' % tag)
 
 
+# The exact wording of the row that used to open the licenses screen. A search for the word
+# itself echoes it back in the field and in the empty-state sentence, so those two are not
+# evidence of a result: what matters is whether a settings row carrying that title exists.
+LICENSES_TITLES = ['licenses & attribution', 'licenses and attribution', 'التراخيص والإسناد']
+
+
+def licenses_rows(root):
+    rows = []
+    for n in nodes(root):
+        title = (n['text'] or '').strip().lower()
+        if title in LICENSES_TITLES or 'about_licenses' in (n['res'] or ''):
+            rows.append(n['text'] or n['res'])
+    return rows
+
+
 def settings_search_pass():
     """The settings search index used to carry a licenses entry; search for it and expect nothing."""
     ep.back_until_home()
@@ -106,7 +121,16 @@ def settings_search_pass():
         return
     adb('shell', 'input', 'text', 'licenses')
     time.sleep(3)
-    check_no_licenses('settings search for "licenses"', '70-settings-search-licenses')
+    root = ui(tries=4)
+    save('70-settings-search-licenses.xml', ET.tostring(root, encoding='unicode'))
+    shot('70-settings-search-licenses')
+    rows = licenses_rows(root)
+    if rows:
+        FAILURES.append('settings search still offers a licenses row: %r' % rows)
+        log('FAIL settings search for "licenses" still offers: %r' % rows)
+    else:
+        log('PASS settings search for "licenses": no licenses row among %d nodes'
+            % len(list(nodes(root))))
     adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(2)
     ep.back_until_home()

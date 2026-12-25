@@ -70,6 +70,13 @@ jobs:
             exit 1
           fi
 
+      - name: Upload the signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bemo-play-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -95,10 +102,3 @@ jobs:
           name: about-proof-evidence
           path: /tmp/shots
           if-no-files-found: warn
-
-      - name: Upload the signed release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: bemo-play-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
