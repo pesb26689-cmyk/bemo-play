@@ -50,22 +50,53 @@ def start_playback():
     return name in ('PLAYING', 'BUFFERING', 'PAUSED')
 
 
-COVER = os.path.join(HERE, '..', 'assets', 'track-cover.png')
+COVER = '/tmp/track-cover.png'
 DURATION = 237
+
+
+def make_cover(path):
+    """A square cover of its own, so the shot shows the track's artwork and not the app's fallback."""
+    font = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+    text = ('drawtext=fontfile=%s:text=BEMO:fontcolor=white:fontsize=260:x=(w-tw)/2:y=(h-th)/2'
+            % font) if os.path.exists(font) else 'null'
+    r = sh('ffmpeg', '-y', '-f', 'lavfi', '-i', 'color=c=0x7B2FD6:s=1024x1024:d=1',
+           '-vf', text, '-frames:v', '1', path)
+    if r.returncode != 0:
+        raise SystemExit('cover generation failed: %s' % r.stderr[-400:])
 
 FILES = [
     ('01-tagged.mp3', dict(title='سورة يوسف', artist='مشاري العفاسي', album='تلاوات مختارة')),
 ]
 
 
+TITLE = FILES[0][1]['title']
+
+
 def sh(*args):
     return subprocess.run(args, capture_output=True, text=True)
+
+
+def shade_ready(title, tries=10):
+    """Wait until the shade has finished opening and the card is drawn in it."""
+    for attempt in range(tries):
+        time.sleep(2)
+        root = ep.ui()
+        if root is None:
+            continue
+        for node in ep.nodes(root):
+            hay = (str(node.get('text', '')) + ' ' + str(node.get('desc', '')))
+            if title in hay:
+                ep.log('card drawn in the shade after %d s' % (2 * (attempt + 1)))
+                return True
+    return False
 
 
 def make_track(path, tags):
     # A real track: real length, and real cover art attached, so the notification shows the
     # artwork and the elapsed/total times that a listener would actually see.
     cover_jpg = '/tmp/track-cover.jpg'
+    if not os.path.exists(COVER):
+        make_cover(COVER)
     r = sh('ffmpeg', '-y', '-i', COVER, '-q:v', '2', cover_jpg)
     if r.returncode != 0:
         raise SystemExit('ffmpeg cover conversion failed: %s' % r.stderr[-400:])
@@ -134,23 +165,44 @@ def main():
     ep.log('playing: %s %s pos=%s' % (st, name, pos))
 
     ep.adb('shell', 'cmd', 'statusbar', 'expand-notifications')
-    time.sleep(4)
-    ep.shot('01-notification-expanded')
+    if not shade_ready(TITLE):
+        ep.log('note: the card did not show up in the shade dump; capturing anyway')
+        ep.shot('00-shade-not-ready')
+    ep.shot('01-card-in-shade')
 
-    # collapse the notification itself, which is the chevron in its header
+    # The expanded form: the chevron in the notification header. Media cards usually open
+    # expanded, so this may find nothing, which is itself the answer.
     root = ep.ui()
     tapped = False
     if root is not None:
         for node in ep.nodes(root):
             desc = str(node.get('desc', '')).lower()
-            if 'collapse' in desc and 'shade' not in desc:
-                ep.log('collapsing the notification at (%d,%d)' % (node['cx'], node['cy']))
-                ep.tap_node(node, wait=2.5)
+            if ('expand' in desc or 'collapse' in desc) and 'shade' not in desc and 'settings' not in desc:
+                ep.log('tapping the header chevron (%s) at (%d,%d)' % (desc, node['cx'], node['cy']))
+                ep.tap_node(node, wait=3)
                 tapped = True
                 break
     if not tapped:
-        ep.log('note: no chevron found to collapse the notification')
-    ep.shot('02-notification-collapsed')
+        ep.log('note: no chevron found; the card is already in its expanded form')
+    ep.shot('02-card-expanded')
+
+    # What the player looks like once the card is tapped through to the app.
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(2)
+    ep.adb('shell', 'cmd', 'statusbar', 'collapse')
+    time.sleep(2)
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP')
+    time.sleep(3)
+    ep.adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+    time.sleep(4)
+    ep.shot('03-lock-screen')
+
+    dump = ep.adb('shell', 'dumpsys', 'notification', '--noredact')
+    start = dump.find('pkg=%s' % ep.state['pkg'])
+    with open(os.path.join(OUT, 'notification-dump.txt'), 'w') as fh:
+        fh.write(dump[start:start + 8000] if start >= 0 else 'no notification for the package')
+    with open(os.path.join(OUT, 'media-session.txt'), 'w') as fh:
+        fh.write(ep.adb('shell', 'dumpsys', 'media_session'))
 
     try:
         for name in os.listdir(ep.SHOTS):
