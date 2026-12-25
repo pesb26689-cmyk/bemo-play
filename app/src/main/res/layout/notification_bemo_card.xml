@@ -67,7 +67,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:gravity="end"
-                    android:maxLines="2"
+                    android:maxLines="1"
                     android:textColor="#FFFFFF"
                     android:textSize="21sp"
                     android:textStyle="bold" />
